@@ -12,6 +12,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
+import com.example.meditrack.auth.AuthProvider
 import com.example.meditrack.auth.GoogleSignInHelper
 import com.example.meditrack.auth.UserSessionManager
 import com.example.meditrack.reminders.ReminderManager
@@ -44,7 +45,11 @@ class MainActivity : ComponentActivity() {
             MediTrackTheme {
                 val currentUser = signedInUser
                 if (currentUser == null) {
-                    LoginScreen(onSignedIn = { email, name -> session.signIn(email, name) })
+                    LoginScreen(
+                        onGoogleSignedIn = { email, name -> session.signIn(email, name, provider = AuthProvider.GOOGLE) },
+                        onEmailSignIn = { email, password -> session.signInWithEmail(email, password) },
+                        onEmailRegister = { email, password, name -> session.registerWithEmail(email, password, name) },
+                    )
                 } else {
                     MediTrackApp(
                         prefill = prefill.value,

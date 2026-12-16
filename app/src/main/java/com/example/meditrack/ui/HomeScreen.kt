@@ -30,6 +30,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.meditrack.R
+import com.example.meditrack.auth.AuthProvider
 import com.example.meditrack.auth.SignedInUser
 import com.example.meditrack.data.demoMedicationRecords
 import com.example.meditrack.model.DoseStatus
@@ -202,7 +203,14 @@ private fun AccountDialog(
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(user.displayName, style = MaterialTheme.typography.titleMedium, color = TextPrimary)
                 Text(user.email, style = MaterialTheme.typography.bodyMedium, color = TextSecondary)
-                Text(stringResource(R.string.account_verified_google), style = MaterialTheme.typography.labelSmall, color = Teal)
+                Text(
+                    stringResource(
+                        if (user.provider == AuthProvider.GOOGLE) R.string.account_verified_google
+                        else R.string.account_verified_email,
+                    ),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = Teal,
+                )
             }
         },
         confirmButton = {

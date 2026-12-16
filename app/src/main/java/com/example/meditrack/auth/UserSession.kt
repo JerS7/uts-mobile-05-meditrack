@@ -16,12 +16,21 @@ import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import org.json.JSONObject
+import java.security.MessageDigest
+import java.security.SecureRandom
 import java.util.Locale
 
-/** Verified Google identity persisted locally so the app keeps working offline after sign-in. */
+enum class AuthProvider {
+    GOOGLE,
+    EMAIL,
+}
+
+/** Verified user identity persisted locally so the app keeps working offline after sign-in. */
 data class SignedInUser(
     val email: String,
     val displayName: String,
+    val provider: AuthProvider = AuthProvider.GOOGLE,
     val signedInAtMillis: Long = System.currentTimeMillis(),
 ) {
     val initial: String
@@ -45,6 +54,82 @@ fun displayNameFromEmail(email: String): String {
     }
 }
 
+private val EMAIL_REGEX = Regex("""^[^\s@]+@[^\s@]+\.[^\s@]+$""")
+const val MIN_PASSWORD_LENGTH = 6
+
+fun isValidEmailFormat(email: String): Boolean = EMAIL_REGEX.matches(email.trim())
+
+data class StoredLocalAccount(
+    val email: String,
+    val displayName: String,
+    val salt: String,
+    val passwordHash: String,
+)
+
+interface LocalAccountStore {
+    fun find(email: String): StoredLocalAccount?
+    fun save(account: StoredLocalAccount)
+}
+
+class SharedPrefsLocalAccountStore(private val prefs: SharedPreferences) : LocalAccountStore {
+    override fun find(email: String): StoredLocalAccount? {
+        val key = email.trim().lowercase(Locale.ROOT)
+        val raw = prefs.getString(key, null) ?: return null
+        return runCatching {
+            val json = JSONObject(raw)
+            StoredLocalAccount(
+                email = json.getString("email"),
+                displayName = json.getString("displayName"),
+                salt = json.getString("salt"),
+                passwordHash = json.getString("passwordHash"),
+            )
+        }.getOrNull()
+    }
+
+    override fun save(account: StoredLocalAccount) {
+        val key = account.email.trim().lowercase(Locale.ROOT)
+        val json = JSONObject().apply {
+            put("email", account.email.trim())
+            put("displayName", account.displayName.trim())
+            put("salt", account.salt)
+            put("passwordHash", account.passwordHash)
+        }
+        prefs.edit().putString(key, json.toString()).apply()
+    }
+
+    companion object {
+        private const val PREFS_NAME = "meditrack_local_accounts"
+
+        fun create(context: Context): SharedPrefsLocalAccountStore =
+            SharedPrefsLocalAccountStore(context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE))
+    }
+}
+
+sealed interface LocalAuthOutcome {
+    data class Success(val user: SignedInUser) : LocalAuthOutcome
+    data object InvalidEmail : LocalAuthOutcome
+    data object PasswordTooShort : LocalAuthOutcome
+    data object EmailAlreadyRegistered : LocalAuthOutcome
+    data object AccountNotFound : LocalAuthOutcome
+    data object WrongPassword : LocalAuthOutcome
+}
+
+object PasswordHasher {
+    private val random = SecureRandom()
+
+    fun generateSalt(): String {
+        val bytes = ByteArray(16)
+        random.nextBytes(bytes)
+        return bytes.joinToString("") { "%02x".format(it) }
+    }
+
+    fun hash(salt: String, password: String): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+            .digest("$salt:$password".toByteArray(Charsets.UTF_8))
+        return digest.joinToString("") { "%02x".format(it) }
+    }
+}
+
 interface AuthSessionStore {
     fun load(): SignedInUser?
     fun save(user: SignedInUser)
@@ -55,14 +140,17 @@ class SharedPrefsAuthSessionStore(private val prefs: SharedPreferences) : AuthSe
     override fun load(): SignedInUser? {
         val email = prefs.getString(KEY_EMAIL, null)?.takeIf { it.isNotBlank() } ?: return null
         val name = prefs.getString(KEY_NAME, null)?.takeIf { it.isNotBlank() } ?: displayNameFromEmail(email)
+        val providerName = prefs.getString(KEY_PROVIDER, AuthProvider.GOOGLE.name).orEmpty()
+        val provider = runCatching { AuthProvider.valueOf(providerName) }.getOrDefault(AuthProvider.GOOGLE)
         val signedInAt = prefs.getLong(KEY_SIGNED_IN_AT, 0L)
-        return SignedInUser(email = email, displayName = name, signedInAtMillis = signedInAt)
+        return SignedInUser(email = email, displayName = name, provider = provider, signedInAtMillis = signedInAt)
     }
 
     override fun save(user: SignedInUser) {
         prefs.edit()
             .putString(KEY_EMAIL, user.email.trim())
             .putString(KEY_NAME, user.displayName.trim().ifEmpty { displayNameFromEmail(user.email) })
+            .putString(KEY_PROVIDER, user.provider.name)
             .putLong(KEY_SIGNED_IN_AT, user.signedInAtMillis)
             .apply()
     }
@@ -75,6 +163,7 @@ class SharedPrefsAuthSessionStore(private val prefs: SharedPreferences) : AuthSe
         private const val PREFS_NAME = "meditrack_auth_session"
         private const val KEY_EMAIL = "email"
         private const val KEY_NAME = "display_name"
+        private const val KEY_PROVIDER = "provider"
         private const val KEY_SIGNED_IN_AT = "signed_in_at"
 
         fun create(context: Context): SharedPrefsAuthSessionStore =
@@ -82,19 +171,68 @@ class SharedPrefsAuthSessionStore(private val prefs: SharedPreferences) : AuthSe
     }
 }
 
-/** Holds reactive sign-in state across the app and persists it locally for offline launches. */
-class UserSessionManager(private val store: AuthSessionStore) {
+/** Holds reactive sign-in state across the app and handles both Google and local Email accounts. */
+class UserSessionManager(
+    private val store: AuthSessionStore,
+    private val accounts: LocalAccountStore = InMemoryLocalAccountStore(),
+) {
     private val _user = MutableStateFlow(store.load())
     val user: StateFlow<SignedInUser?> = _user.asStateFlow()
 
-    fun signIn(email: String, displayName: String? = null, nowMillis: Long = System.currentTimeMillis()): SignedInUser {
+    fun signIn(
+        email: String,
+        displayName: String? = null,
+        provider: AuthProvider = AuthProvider.GOOGLE,
+        nowMillis: Long = System.currentTimeMillis(),
+    ): SignedInUser {
         val cleanEmail = email.trim()
         require(cleanEmail.isNotEmpty()) { "Email must not be blank" }
         val cleanName = displayName?.trim()?.takeIf { it.isNotEmpty() } ?: displayNameFromEmail(cleanEmail)
-        val signedIn = SignedInUser(email = cleanEmail, displayName = cleanName, signedInAtMillis = nowMillis)
+        val signedIn = SignedInUser(
+            email = cleanEmail,
+            displayName = cleanName,
+            provider = provider,
+            signedInAtMillis = nowMillis,
+        )
         store.save(signedIn)
         _user.value = signedIn
         return signedIn
+    }
+
+    fun registerWithEmail(
+        email: String,
+        password: String,
+        displayName: String? = null,
+        nowMillis: Long = System.currentTimeMillis(),
+    ): LocalAuthOutcome {
+        val cleanEmail = email.trim()
+        if (!isValidEmailFormat(cleanEmail)) return LocalAuthOutcome.InvalidEmail
+        if (password.length < MIN_PASSWORD_LENGTH) return LocalAuthOutcome.PasswordTooShort
+        if (accounts.find(cleanEmail) != null) return LocalAuthOutcome.EmailAlreadyRegistered
+
+        val cleanName = displayName?.trim()?.takeIf { it.isNotEmpty() } ?: displayNameFromEmail(cleanEmail)
+        val salt = PasswordHasher.generateSalt()
+        val hash = PasswordHasher.hash(salt, password)
+        accounts.save(StoredLocalAccount(cleanEmail, cleanName, salt, hash))
+        return LocalAuthOutcome.Success(
+            signIn(cleanEmail, cleanName, provider = AuthProvider.EMAIL, nowMillis = nowMillis),
+        )
+    }
+
+    fun signInWithEmail(
+        email: String,
+        password: String,
+        nowMillis: Long = System.currentTimeMillis(),
+    ): LocalAuthOutcome {
+        val cleanEmail = email.trim()
+        if (!isValidEmailFormat(cleanEmail)) return LocalAuthOutcome.InvalidEmail
+        val stored = accounts.find(cleanEmail) ?: return LocalAuthOutcome.AccountNotFound
+        if (PasswordHasher.hash(stored.salt, password) != stored.passwordHash) {
+            return LocalAuthOutcome.WrongPassword
+        }
+        return LocalAuthOutcome.Success(
+            signIn(stored.email, stored.displayName, provider = AuthProvider.EMAIL, nowMillis = nowMillis),
+        )
     }
 
     fun signOut() {
@@ -106,8 +244,19 @@ class UserSessionManager(private val store: AuthSessionStore) {
         @Volatile private var instance: UserSessionManager? = null
 
         fun get(context: Context): UserSessionManager = instance ?: synchronized(this) {
-            instance ?: UserSessionManager(SharedPrefsAuthSessionStore.create(context)).also { instance = it }
+            instance ?: UserSessionManager(
+                store = SharedPrefsAuthSessionStore.create(context),
+                accounts = SharedPrefsLocalAccountStore.create(context),
+            ).also { instance = it }
         }
+    }
+}
+
+internal class InMemoryLocalAccountStore : LocalAccountStore {
+    private val map = mutableMapOf<String, StoredLocalAccount>()
+    override fun find(email: String): StoredLocalAccount? = map[email.trim().lowercase(Locale.ROOT)]
+    override fun save(account: StoredLocalAccount) {
+        map[account.email.trim().lowercase(Locale.ROOT)] = account
     }
 }
 
@@ -121,10 +270,6 @@ sealed interface GoogleAuthOutcome {
 object GoogleSignInHelper {
     private const val GOOGLE_ACCOUNT_TYPE = "com.google"
 
-    /**
-     * Attempts Credential Manager sign-in when `google_web_client_id` is configured.
-     * Falls back to Android's native Google Account picker when no OAuth Web Client ID is set.
-     */
     suspend fun signInWithCredentialManager(activity: Activity): GoogleAuthOutcome {
         val webClientId = activity.getString(R.string.google_web_client_id).trim()
         if (webClientId.isEmpty()) return GoogleAuthOutcome.UseSystemAccountPicker
@@ -152,7 +297,6 @@ object GoogleSignInHelper {
         }
     }
 
-    /** Official Android system dialog that lets the user choose or add a real Google account on the device. */
     fun createGoogleAccountPickerIntent(): Intent = AccountManager.newChooseAccountIntent(
         null,
         null,
@@ -177,7 +321,7 @@ object GoogleSignInHelper {
         try {
             CredentialManager.create(context).clearCredentialState(ClearCredentialStateRequest())
         } catch (_: Exception) {
-            // Safe to ignore when signed in via device account picker or offline.
+            // Safe to ignore when signed in via device account picker or local email.
         }
     }
 }

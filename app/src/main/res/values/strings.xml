@@ -193,20 +193,34 @@
     <string name="notification_action_missed">Terlewat</string>
     <string name="notification_record_note">Dicatat dari alarm pengingat.</string>
 
-    <!-- Google Sign-In & Account -->
+    <!-- Google & Local Email Sign-In -->
     <string name="google_web_client_id" translatable="false"></string>
-    <string name="login_title">Konfirmasi Identitas</string>
-    <string name="login_subtitle">Masuk dengan akun Google Anda untuk mengakses catatan dan pengingat obat pribadi.</string>
-    <string name="login_offline_note">Setelah berhasil masuk sekali, sesi Anda tersimpan di perangkat sehingga aplikasi tetap dapat digunakan tanpa koneksi internet.</string>
+    <string name="login_subtitle">Masuk untuk melanjutkan</string>
+    <string name="register_subtitle">Buat akun baru</string>
+    <string name="field_login_name">Nama (opsional)</string>
+    <string name="field_login_email">Email</string>
+    <string name="field_login_password">Kata sandi</string>
+    <string name="action_login_email">Masuk</string>
+    <string name="action_register_email">Daftar</string>
+    <string name="login_switch_to_register">Belum punya akun? Daftar</string>
+    <string name="login_switch_to_signin">Sudah punya akun? Masuk</string>
+    <string name="login_or_divider">atau</string>
+    <string name="login_show_password">Tampilkan kata sandi</string>
+    <string name="login_hide_password">Sembunyikan kata sandi</string>
+    <string name="login_error_invalid_email">Masukkan alamat email yang valid.</string>
+    <string name="login_error_short_password">Kata sandi minimal 6 karakter.</string>
+    <string name="login_error_email_taken">Email sudah terdaftar. Silakan masuk.</string>
+    <string name="login_error_not_found">Akun belum terdaftar. Silakan daftar dulu.</string>
+    <string name="login_error_wrong_password">Email atau kata sandi salah.</string>
     <string name="login_with_google">Masuk dengan Google</string>
-    <string name="login_signing_in">Memverifikasi akun…</string>
-    <string name="login_cancelled">Login dibatalkan. Pilih akun Google untuk melanjutkan.</string>
-    <string name="login_google_unavailable">Layanan Akun Google tidak tersedia pada perangkat ini.</string>
-    <string name="login_privacy_note">Catatan obat tetap disimpan secara lokal di perangkat ini, bukan di server eksternal.</string>
+    <string name="login_signing_in">Memverifikasi…</string>
+    <string name="login_cancelled">Login dibatalkan.</string>
+    <string name="login_google_unavailable">Akun Google tidak tersedia di perangkat ini.</string>
     <string name="greeting_with_name">%1$s, %2$s</string>
     <string name="account_button_label">Akun %1$s</string>
-    <string name="account_dialog_title">Akun Terverifikasi</string>
-    <string name="account_verified_google">Terverifikasi melalui Akun Google</string>
+    <string name="account_dialog_title">Akun Aktif</string>
+    <string name="account_verified_google">Masuk melalui Akun Google</string>
+    <string name="account_verified_email">Masuk melalui Email lokal</string>
     <string name="action_sign_out">Keluar akun</string>
     <string name="action_close">Tutup</string>
 
