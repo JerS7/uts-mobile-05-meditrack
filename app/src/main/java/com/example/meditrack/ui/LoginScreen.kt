@@ -158,8 +158,8 @@ fun LoginScreen(
     }
 
     val fieldColors = OutlinedTextFieldDefaults.colors(
-        focusedContainerColor = Color.White,
-        unfocusedContainerColor = Color.White,
+        focusedContainerColor = CardSurface,
+        unfocusedContainerColor = CardSurface,
         focusedBorderColor = Teal,
         unfocusedBorderColor = TrackBackground,
     )
@@ -184,11 +184,11 @@ fun LoginScreen(
             Box(
                 Modifier
                     .size(72.dp)
-                    .shadow(14.dp, RoundedCornerShape(22.dp), ambientColor = Teal.copy(alpha = 0.2f), spotColor = Teal.copy(alpha = 0.32f))
+                    .shadow(12.dp, RoundedCornerShape(22.dp), ambientColor = TealDeep.copy(alpha = 0.16f), spotColor = TealDeep.copy(alpha = 0.26f))
                     .background(BrandGradient, RoundedCornerShape(22.dp)),
                 contentAlignment = Alignment.Center,
             ) {
-                CapsuleIcon(Mint, Modifier.size(42.dp))
+                CapsuleIcon(WarmPeach, Modifier.size(42.dp), shell = CardSurface)
             }
 
             Spacer(Modifier.height(16.dp))
@@ -348,7 +348,7 @@ private fun GoogleSignInButton(
         shape = FieldShape,
         border = BorderStroke(1.dp, TrackBackground),
         colors = ButtonDefaults.outlinedButtonColors(
-            containerColor = Color.White,
+            containerColor = CardSurface,
             contentColor = TextPrimary,
         ),
     ) {

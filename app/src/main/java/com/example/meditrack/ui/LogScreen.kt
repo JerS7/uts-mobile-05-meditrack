@@ -51,8 +51,8 @@ fun LogScreen(
     fun error(id: Int?) = id.takeIf { form.showErrors }
     Column(
         modifier.fillMaxSize().verticalScroll(rememberScrollState()).testTag("log-form")
-            .padding(horizontal = 16.dp, vertical = 20.dp),
-        verticalArrangement = Arrangement.spacedBy(20.dp),
+            .padding(horizontal = 18.dp, vertical = 18.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
         PageHeader(
             stringResource(if (form.isEditing) R.string.log_title_edit else R.string.log_title),
@@ -169,8 +169,8 @@ private fun StatusOption(
 ) {
     Row(
         modifier.clip(FieldShape)
-            .background(if (selected) container else Color.White)
-            .border(if (selected) 2.dp else 1.dp, if (selected) color else TrackBackground, FieldShape)
+            .background(if (selected) container else PageTint)
+            .border(if (selected) 1.8.dp else 1.dp, if (selected) color else TrackBackground, FieldShape)
             .selectable(selected = selected, onClick = onClick, role = Role.RadioButton)
             .padding(horizontal = 14.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),

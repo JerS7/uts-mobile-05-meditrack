@@ -23,10 +23,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
@@ -36,7 +34,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -56,6 +53,7 @@ import kotlin.math.abs
 
 internal val CardShape = RoundedCornerShape(24.dp)
 internal val FieldShape = RoundedCornerShape(16.dp)
+private val SquircleBadgeShape = RoundedCornerShape(15.dp)
 
 @Composable
 internal fun SmallIcon(icon: ImageVector, tint: Color, size: Dp = 18.dp) {
@@ -63,12 +61,11 @@ internal fun SmallIcon(icon: ImageVector, tint: Color, size: Dp = 18.dp) {
 }
 
 /**
- * Draws a two-tone medicine capsule centred on [center], turned by [rotation] degrees:
- * one half [color], the other half [shell], with a thin outline and a small shine.
+ * Draws a warm two-tone wellness capsule centred on [center], turned by [rotation] degrees.
  */
 internal fun DrawScope.drawCapsule(
     center: Offset, length: Float, thickness: Float, rotation: Float,
-    color: Color, shell: Color = Color.White, outline: Color = color,
+    color: Color, shell: Color = CardSurface, outline: Color = color,
 ) {
     rotate(rotation, center) {
         val topLeft = Offset(center.x - length / 2, center.y - thickness / 2)
@@ -78,9 +75,9 @@ internal fun DrawScope.drawCapsule(
         clipRect(left = topLeft.x, top = topLeft.y, right = center.x, bottom = topLeft.y + thickness) {
             drawRoundRect(color, topLeft, size, radius)
         }
-        drawRoundRect(outline, topLeft, size, radius, style = Stroke(thickness * 0.10f))
+        drawRoundRect(outline, topLeft, size, radius, style = Stroke(thickness * 0.09f))
         drawLine(
-            Color.White.copy(alpha = 0.6f),
+            Color.White.copy(alpha = 0.65f),
             Offset(topLeft.x + thickness * 0.45f, topLeft.y + thickness * 0.3f),
             Offset(center.x - thickness * 0.2f, topLeft.y + thickness * 0.3f),
             strokeWidth = thickness * 0.12f, cap = StrokeCap.Round,
@@ -88,122 +85,163 @@ internal fun DrawScope.drawCapsule(
     }
 }
 
-/** The capsule as an icon, for example in record cards and the app logo. */
 @Composable
-internal fun CapsuleIcon(color: Color, modifier: Modifier = Modifier, shell: Color = Color.White, rotation: Float = -40f) {
+internal fun CapsuleIcon(color: Color, modifier: Modifier = Modifier, shell: Color = CardSurface, rotation: Float = -38f) {
     Canvas(modifier) {
         val side = size.minDimension
-        drawCapsule(center, length = side * 0.95f, thickness = side * 0.42f, rotation = rotation, color = color, shell = shell)
+        drawCapsule(center, length = side * 0.94f, thickness = side * 0.44f, rotation = rotation, color = color, shell = shell)
     }
 }
 
-/** A capsule on a round tinted background; [color] usually shows the dose status. */
+/** Soft rounded squircle capsule badge for records, warmer and more organic than clinical circles. */
 @Composable
-internal fun CapsuleBadge(color: Color, container: Color, size: Dp = 44.dp) {
-    Box(Modifier.size(size).background(container, CircleShape), contentAlignment = Alignment.Center) {
-        CapsuleIcon(color, Modifier.size(size * 0.66f))
+internal fun CapsuleBadge(color: Color, container: Color, size: Dp = 46.dp) {
+    Box(
+        Modifier
+            .size(size)
+            .background(container, SquircleBadgeShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        CapsuleIcon(color, Modifier.size(size * 0.64f))
     }
 }
 
-/** A round tinted background with an icon, used as an avatar for records and reminders. */
+/** Rounded squircle icon badge used across headers, fields, and list items. */
 @Composable
 internal fun IconBadge(icon: ImageVector, tint: Color, container: Color, size: Dp = 40.dp, iconSize: Dp = 20.dp) {
-    Box(Modifier.size(size).background(container, CircleShape), contentAlignment = Alignment.Center) {
+    val corner = (size.value * 0.34f).dp
+    Box(
+        Modifier
+            .size(size)
+            .background(container, RoundedCornerShape(corner)),
+        contentAlignment = Alignment.Center,
+    ) {
         Icon(icon, contentDescription = null, modifier = Modifier.size(iconSize), tint = tint)
     }
 }
 
-/** White rounded card with a soft teal shadow. With [onClick], the whole card is one button. */
+/** Warm ivory card with a delicate sand outline and whisper-soft natural elevation. */
 @Composable
 internal fun SoftCard(
     modifier: Modifier = Modifier,
-    color: Color = Color.White,
+    color: Color = CardSurface,
     padding: Dp = 20.dp,
     onClick: (() -> Unit)? = null,
     onClickLabel: String? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(
-        modifier.fillMaxWidth()
-            .shadow(8.dp, CardShape, ambientColor = Teal.copy(alpha = 0.10f), spotColor = Teal.copy(alpha = 0.16f))
+        modifier
+            .fillMaxWidth()
+            .shadow(
+                elevation = 5.dp,
+                shape = CardShape,
+                ambientColor = TextPrimary.copy(alpha = 0.05f),
+                spotColor = TextPrimary.copy(alpha = 0.08f),
+            )
             .clip(CardShape)
             .then(if (onClick != null) Modifier.clickable(onClickLabel = onClickLabel, onClick = onClick) else Modifier)
             .background(color, CardShape)
+            .border(1.dp, TrackBackground.copy(alpha = 0.7f), CardShape)
             .padding(padding),
         verticalArrangement = Arrangement.spacedBy(14.dp),
         content = content,
     )
 }
 
-/** Teal gradient card with faint medical crosses and a heartbeat line in the background. */
+/**
+ * Warm botanical hero card with soft sunlit organic circles (no hospital crosses or ICU lines).
+ */
 @Composable
 internal fun MedicalBanner(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    val shape = RoundedCornerShape(28.dp)
     Box(
-        modifier.fillMaxWidth()
-            .shadow(12.dp, RoundedCornerShape(28.dp), ambientColor = Teal.copy(alpha = 0.25f), spotColor = Teal.copy(alpha = 0.35f))
-            .clip(RoundedCornerShape(28.dp))
+        modifier
+            .fillMaxWidth()
+            .shadow(10.dp, shape, ambientColor = TealDeep.copy(alpha = 0.16f), spotColor = TealDeep.copy(alpha = 0.24f))
+            .clip(shape)
             .background(BrandGradient),
     ) {
-        MedicalPattern(Modifier.matchParentSize())
-        Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(14.dp), content = content)
+        OrganicSunPattern(Modifier.matchParentSize())
+        Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(16.dp), content = content)
     }
 }
 
 @Composable
-private fun MedicalPattern(modifier: Modifier) {
+private fun OrganicSunPattern(modifier: Modifier) {
     Canvas(modifier) {
-        // Soft light in the top-right corner.
+        // Warm morning sun glow in the top-right corner
         drawCircle(
-            Brush.radialGradient(listOf(Mint.copy(alpha = 0.35f), Color.Transparent), Offset(size.width, 0f), size.height),
-            radius = size.height, center = Offset(size.width, 0f),
+            Brush.radialGradient(
+                listOf(WarmSun.copy(alpha = 0.28f), WarmPeach.copy(alpha = 0.10f), Color.Transparent),
+                Offset(size.width * 0.92f, size.height * 0.08f),
+                size.height * 0.95f,
+            ),
+            radius = size.height * 0.95f,
+            center = Offset(size.width * 0.92f, size.height * 0.08f),
         )
-        val cross = Color.White.copy(alpha = 0.10f)
-        fun plus(cx: Float, cy: Float, s: Float) {
-            val t = s / 3f
-            drawRoundRect(cross, Offset(cx - t / 2, cy - s / 2), Size(t, s), CornerRadius(t / 3))
-            drawRoundRect(cross, Offset(cx - s / 2, cy - t / 2), Size(s, t), CornerRadius(t / 3))
-        }
-        plus(size.width * 0.88f, size.height * 0.16f, 52.dp.toPx())
-        plus(size.width * 0.97f, size.height * 0.55f, 18.dp.toPx())
-        plus(size.width * 0.64f, size.height * 0.06f, 12.dp.toPx())
-
-        val y = size.height * 0.90f
-        val w = size.width
-        val pulse = Path().apply {
-            moveTo(0f, y)
-            lineTo(w * 0.40f, y)
-            lineTo(w * 0.44f, y - 12.dp.toPx())
-            lineTo(w * 0.48f, y + 10.dp.toPx())
-            lineTo(w * 0.52f, y - 30.dp.toPx())
-            lineTo(w * 0.56f, y + 8.dp.toPx())
-            lineTo(w * 0.59f, y)
-            lineTo(w, y)
-        }
-        drawPath(pulse, Color.White.copy(alpha = 0.20f), style = Stroke(2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+        // Soft sage mist wave in the bottom-left
+        drawCircle(
+            Color.White.copy(alpha = 0.06f),
+            radius = size.width * 0.42f,
+            center = Offset(size.width * 0.08f, size.height * 1.08f),
+        )
+        drawCircle(
+            Mint.copy(alpha = 0.10f),
+            radius = size.height * 0.36f,
+            center = Offset(size.width * 0.88f, size.height * 0.18f),
+        )
     }
 }
 
-/** Page header for Catat, Riwayat, and Pengingat. */
+/**
+ * Clean, airy editorial page header for sub-pages (Catat, Pengingat, Riwayat, Detail)
+ * instead of repeating a heavy dark banner on every screen.
+ */
 @Composable
-internal fun PageHeader(title: String, subtitle: String, icon: ImageVector) {
-    MedicalBanner {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            IconBadge(icon, Color.White, Color.White.copy(alpha = 0.18f), 48.dp, 24.dp)
-            Column(Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.headlineSmall, color = Color.White, modifier = Modifier.semantics { heading() })
-                Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.85f))
-            }
+internal fun PageHeader(
+    title: String,
+    subtitle: String,
+    icon: ImageVector,
+    accentColor: Color = Teal,
+    accentContainer: Color = TealContainer,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Box(
+            Modifier
+                .size(50.dp)
+                .background(accentContainer, RoundedCornerShape(17.dp))
+                .border(1.dp, accentColor.copy(alpha = 0.18f), RoundedCornerShape(17.dp)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(icon, contentDescription = null, modifier = Modifier.size(23.dp), tint = accentColor)
         }
-        Spacer(Modifier.height(4.dp))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                title,
+                style = MaterialTheme.typography.headlineSmall,
+                color = TextPrimary,
+                modifier = Modifier.semantics { heading() },
+            )
+            Text(
+                subtitle,
+                style = MaterialTheme.typography.bodyMedium,
+                color = TextSecondary,
+            )
+        }
     }
 }
 
-/** Circular progress that animates when the percentage changes. */
+/** Circular progress ring that animates smoothly when adherence changes. */
 @Composable
 internal fun AdherenceRing(
     progress: Float, percentText: String, label: String,
     modifier: Modifier = Modifier, size: Dp = 108.dp, strokeWidth: Dp = 10.dp,
-    color: Color = Color.White, track: Color = Color.White.copy(alpha = 0.22f), textColor: Color = Color.White,
+    color: Color = Color.White, track: Color = Color.White.copy(alpha = 0.20f), textColor: Color = Color.White,
     textStyle: androidx.compose.ui.text.TextStyle = MaterialTheme.typography.headlineSmall,
     progressBrush: Brush? = null,
 ) {
@@ -222,7 +260,7 @@ internal fun AdherenceRing(
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(percentText, style = textStyle, color = textColor)
-            if (label.isNotEmpty()) Text(label, style = MaterialTheme.typography.labelSmall, color = textColor.copy(alpha = 0.85f))
+            if (label.isNotEmpty()) Text(label, style = MaterialTheme.typography.labelSmall, color = textColor.copy(alpha = 0.88f))
         }
     }
 }
@@ -230,12 +268,20 @@ internal fun AdherenceRing(
 @Composable
 internal fun StatusPill(taken: Boolean) {
     val color = if (taken) TakenGreen else MissedRed
+    val bg = if (taken) TakenContainer else MissedContainer
     Row(
-        Modifier.background(if (taken) TakenContainer else MissedContainer, CircleShape).padding(horizontal = 10.dp, vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp),
+        Modifier
+            .background(bg, CircleShape)
+            .padding(horizontal = 11.dp, vertical = 5.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
     ) {
         Icon(if (taken) MediTrackIcons.Check else MediTrackIcons.Close, null, Modifier.size(12.dp), tint = color)
-        Text(stringResource(if (taken) R.string.status_taken else R.string.status_missed), style = MaterialTheme.typography.labelSmall, color = color)
+        Text(
+            stringResource(if (taken) R.string.status_taken else R.string.status_missed),
+            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+            color = color,
+        )
     }
 }
 
@@ -260,16 +306,18 @@ internal fun FormField(
             value = value, onValueChange = onValueChange,
             singleLine = !multiline, minLines = if (multiline) 2 else 1,
             textStyle = MaterialTheme.typography.bodyLarge.copy(color = TextPrimary),
-            modifier = Modifier.onFocusChanged { focused = it.isFocused; onFocusChanged(it.isFocused) }.fillMaxWidth()
-                .background(Color.White, FieldShape)
-                .border(if (focused) 2.dp else 1.dp, fieldBorder(focused, error != null), FieldShape)
-                .padding(16.dp)
+            modifier = Modifier
+                .onFocusChanged { focused = it.isFocused; onFocusChanged(it.isFocused) }
+                .fillMaxWidth()
+                .background(if (focused) CardSurface else PageTint, FieldShape)
+                .border(if (focused) 1.8.dp else 1.dp, fieldBorder(focused, error != null), FieldShape)
+                .padding(horizontal = 16.dp, vertical = 14.dp)
                 .semantics { contentDescription = label },
             decorationBox = { innerTextField ->
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     if (icon != null) SmallIcon(icon, if (focused) Teal else TextSecondary)
                     Box(Modifier.weight(1f)) {
-                        if (value.isEmpty()) Text(placeholder, style = MaterialTheme.typography.bodyLarge, color = TextSecondary.copy(alpha = 0.6f))
+                        if (value.isEmpty()) Text(placeholder, style = MaterialTheme.typography.bodyLarge, color = TextSecondary.copy(alpha = 0.55f))
                         innerTextField()
                     }
                 }
@@ -320,16 +368,25 @@ internal fun MedicineNameField(
         )
         if (showSuggestions && focused && value.trim().length >= 2) {
             if (suggestions.isNotEmpty()) {
-                Column(Modifier.fillMaxWidth().background(Color.White, FieldShape).border(1.dp, TrackBackground, FieldShape).clip(FieldShape)) {
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .background(CardSurface, FieldShape)
+                        .border(1.dp, TrackBackground, FieldShape)
+                        .clip(FieldShape),
+                ) {
                     suggestions.forEachIndexed { index, suggestion ->
                         if (index > 0) HorizontalDivider(color = PanelBackground)
                         Row(
-                            Modifier.fillMaxWidth().clickable { onValueChange(suggestion); showSuggestions = false }
+                            Modifier
+                                .fillMaxWidth()
+                                .clickable { onValueChange(suggestion); showSuggestions = false }
                                 .padding(horizontal = 16.dp, vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
                             IconBadge(MediTrackIcons.Pill, Teal, TealContainer, 28.dp, 14.dp)
-                            Text(suggestion, style = MaterialTheme.typography.bodyLarge)
+                            Text(suggestion, style = MaterialTheme.typography.bodyLarge, color = TextPrimary)
                         }
                     }
                 }
@@ -345,7 +402,6 @@ internal fun MedicineNameField(
     }
 }
 
-/** A field that opens a picker dialog; shared by the time and date fields. */
 @Composable
 private fun PickerField(
     label: String, text: String, hasValue: Boolean, icon: ImageVector,
@@ -354,14 +410,16 @@ private fun PickerField(
     Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(label, style = MaterialTheme.typography.labelMedium, color = TextSecondary)
         Row(
-            Modifier.fillMaxWidth()
+            Modifier
+                .fillMaxWidth()
                 .clip(FieldShape)
-                .background(if (enabled) Color.White else PanelBackground)
+                .background(if (enabled) PageTint else PanelBackground.copy(alpha = 0.7f))
                 .border(1.dp, fieldBorder(false, error != null), FieldShape)
                 .clickable(enabled = enabled, onClickLabel = stringResource(R.string.pick_value, label), onClick = onClick)
-                .padding(16.dp)
+                .padding(horizontal = 16.dp, vertical = 14.dp)
                 .semantics { contentDescription = "$label: $text" },
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             SmallIcon(icon, if (enabled && hasValue) Teal else TextSecondary)
             Text(
@@ -413,7 +471,6 @@ private fun MediTimePickerDialog(
     )
 }
 
-/** Picks a day up to [latestDate] (inclusive). Dates are yyyy-MM-dd text. */
 @Composable
 internal fun DateField(
     label: String, value: String?, onDateSelected: (String) -> Unit,
@@ -463,10 +520,13 @@ private fun MediDatePickerDialog(
 @Composable
 private fun TimeChip(icon: ImageVector, label: String, value: String, color: Color, container: Color, modifier: Modifier = Modifier) {
     Row(
-        modifier.background(container, RoundedCornerShape(12.dp)).padding(horizontal = 12.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier
+            .background(container, RoundedCornerShape(14.dp))
+            .padding(horizontal = 12.dp, vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        SmallIcon(icon, color, 16.dp)
+        SmallIcon(icon, color, 15.dp)
         Column {
             Text(label, style = MaterialTheme.typography.labelSmall, color = TextSecondary)
             Text(value, style = MaterialTheme.typography.titleSmall, color = color, maxLines = 1)
@@ -475,8 +535,7 @@ private fun TimeChip(icon: ImageVector, label: String, value: String, color: Col
 }
 
 /**
- * One record: a coloured strip and capsule show the status at a glance. With [onClick],
- * the card opens the detail page and shows an arrow.
+ * Warm, approachable record card without sharp clinical side stripes.
  */
 @Composable
 internal fun RecordCard(
@@ -489,45 +548,61 @@ internal fun RecordCard(
     val statusColor = if (taken) TakenGreen else MissedRed
     val statusContainer = if (taken) TakenContainer else MissedContainer
     val openLabel = stringResource(R.string.action_open_detail, record.name)
-    SoftCard(modifier, padding = 0.dp, onClick = onClick, onClickLabel = openLabel) {
-        Row(Modifier.height(IntrinsicSize.Min)) {
-            Box(Modifier.width(5.dp).fillMaxHeight().background(Brush.verticalGradient(listOf(statusColor, statusColor.copy(alpha = 0.45f)))))
-            Column(Modifier.weight(1f).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    CapsuleBadge(statusColor, statusContainer, 46.dp)
-                    Column(Modifier.weight(1f)) {
-                        Text(record.name, style = MaterialTheme.typography.titleMedium)
-                        if (showDate) Text(Dates.display(record.date), style = MaterialTheme.typography.bodySmall, color = TextSecondary)
-                    }
-                    StatusPill(taken)
-                    if (onClick != null) SmallIcon(MediTrackIcons.Chevron, TextSecondary.copy(alpha = 0.6f), 18.dp)
+    SoftCard(modifier, padding = 16.dp, onClick = onClick, onClickLabel = openLabel) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            CapsuleBadge(statusColor, statusContainer, 46.dp)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(record.name, style = MaterialTheme.typography.titleMedium, color = TextPrimary)
+                if (showDate) {
+                    Text(Dates.display(record.date), style = MaterialTheme.typography.bodySmall, color = TextSecondary)
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TimeChip(MediTrackIcons.Clock, stringResource(R.string.label_scheduled), record.scheduledTime, TextPrimary, PanelBackground, Modifier.weight(1f))
-                    TimeChip(
-                        if (taken) MediTrackIcons.Check else MediTrackIcons.Close,
-                        stringResource(R.string.label_actual), record.actualTime ?: "--", statusColor, statusContainer.copy(alpha = 0.55f), Modifier.weight(1f),
-                    )
-                }
-                ScheduleJudgmentBadge(record.scheduleJudgment())
-                if (record.note.isNotBlank()) {
-                    Row(
-                        Modifier.fillMaxWidth().background(PageBackground, RoundedCornerShape(12.dp)).padding(12.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        SmallIcon(MediTrackIcons.Info, Teal, 16.dp)
-                        Text(
-                            stringResource(R.string.record_note, record.note),
-                            style = MaterialTheme.typography.bodyMedium.copy(fontStyle = FontStyle.Italic), color = TextSecondary,
-                        )
-                    }
-                }
+            }
+            StatusPill(taken)
+            if (onClick != null) SmallIcon(MediTrackIcons.Chevron, TextSecondary.copy(alpha = 0.5f), 17.dp)
+        }
+
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            TimeChip(
+                MediTrackIcons.Clock,
+                stringResource(R.string.label_scheduled),
+                record.scheduledTime,
+                TextPrimary,
+                PanelBackground.copy(alpha = 0.75f),
+                Modifier.weight(1f),
+            )
+            TimeChip(
+                if (taken) MediTrackIcons.Check else MediTrackIcons.Close,
+                stringResource(R.string.label_actual),
+                record.actualTime ?: "--",
+                statusColor,
+                statusContainer.copy(alpha = 0.55f),
+                Modifier.weight(1f),
+            )
+        }
+
+        ScheduleJudgmentBadge(record.scheduleJudgment())
+
+        if (record.note.isNotBlank()) {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .background(PageTint, RoundedCornerShape(12.dp))
+                    .border(1.dp, TrackBackground.copy(alpha = 0.55f), RoundedCornerShape(12.dp))
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                SmallIcon(MediTrackIcons.Info, ReminderAmber, 15.dp)
+                Text(
+                    stringResource(R.string.record_note, record.note),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = TextSecondary,
+                )
             }
         }
     }
 }
 
-/** Asks before a record is deleted. Used by the detail page. */
 @Composable
 internal fun DeleteRecordDialog(record: MedicationRecord, onConfirm: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
@@ -544,7 +619,6 @@ internal fun DeleteRecordDialog(record: MedicationRecord, onConfirm: () -> Unit,
     )
 }
 
-/** Shown when a record ID no longer exists, for example after it was deleted. */
 @Composable
 internal fun NotFound(modifier: Modifier, onBack: () -> Unit) {
     Column(modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
@@ -556,12 +630,18 @@ internal fun NotFound(modifier: Modifier, onBack: () -> Unit) {
 @Composable
 internal fun RecordCountHeader(title: String, count: Int, countText: String = stringResource(R.string.record_count, count)) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(title, modifier = Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
-        Text(countText, modifier = Modifier.background(TealContainer, CircleShape).padding(horizontal = 12.dp, vertical = 6.dp), style = MaterialTheme.typography.labelMedium, color = TealInk)
+        Text(title, modifier = Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge, color = TextPrimary)
+        Text(
+            countText,
+            modifier = Modifier
+                .background(PanelBackground, CircleShape)
+                .padding(horizontal = 12.dp, vertical = 5.dp),
+            style = MaterialTheme.typography.labelMedium,
+            color = TealInk,
+        )
     }
 }
 
-/** Empty message with optional buttons, for example "Catat obat" and "Isi data contoh". */
 @Composable
 internal fun EmptyRecords(
     title: String = stringResource(R.string.empty_title),
@@ -569,9 +649,13 @@ internal fun EmptyRecords(
     actions: @Composable ColumnScope.() -> Unit = {},
 ) {
     SoftCard(padding = 28.dp) {
-        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(
+            Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
             EmptyIllustration()
-            Text(title, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
+            Text(title, style = MaterialTheme.typography.titleLarge, color = TextPrimary, textAlign = TextAlign.Center)
             Text(message, style = MaterialTheme.typography.bodyLarge, color = TextSecondary, textAlign = TextAlign.Center)
             Spacer(Modifier.height(4.dp))
             actions()
@@ -579,22 +663,22 @@ internal fun EmptyRecords(
     }
 }
 
-/** Two capsules and a medical cross in a mint circle, shown when there is nothing to list. */
+/** Warm sun-and-sage wellness illustration (replaces hospital cross badge). */
 @Composable
 private fun EmptyIllustration() {
     Canvas(Modifier.size(112.dp)) {
         val r = size.minDimension / 2
-        drawCircle(Brush.radialGradient(listOf(TealContainer, TealContainer.copy(alpha = 0.3f)), center, r), r)
-        drawCircle(Color.White, r * 0.68f)
-        drawCapsule(Offset(center.x - r * 0.08f, center.y + r * 0.05f), r * 0.95f, r * 0.38f, -40f, Teal)
-        drawCapsule(Offset(center.x + r * 0.42f, center.y + r * 0.42f), r * 0.5f, r * 0.2f, 25f, Mint)
-        // A small cross badge, top-left.
-        val c = Offset(center.x - r * 0.55f, center.y - r * 0.55f)
-        drawCircle(Teal, r * 0.2f, c)
-        val arm = r * 0.11f
-        val w = r * 0.06f
-        drawLine(Color.White, Offset(c.x - arm, c.y), Offset(c.x + arm, c.y), w, StrokeCap.Round)
-        drawLine(Color.White, Offset(c.x, c.y - arm), Offset(c.x, c.y + arm), w, StrokeCap.Round)
+        drawCircle(
+            Brush.radialGradient(listOf(ReminderContainer, TealContainer.copy(alpha = 0.55f), Color.Transparent), center, r),
+            r,
+        )
+        drawCircle(CardSurface, r * 0.68f)
+        drawCapsule(Offset(center.x - r * 0.06f, center.y + r * 0.04f), r * 0.92f, r * 0.38f, -36f, Teal, shell = PageTint)
+        drawCapsule(Offset(center.x + r * 0.40f, center.y + r * 0.38f), r * 0.48f, r * 0.21f, 24f, WarmPeach, shell = CardSurface)
+        // Warm morning sun accent dot in top-left (replaces hospital '+' cross)
+        val sunCenter = Offset(center.x - r * 0.52f, center.y - r * 0.50f)
+        drawCircle(WarmSun.copy(alpha = 0.45f), r * 0.24f, sunCenter)
+        drawCircle(ReminderAmber.copy(alpha = 0.85f), r * 0.13f, sunCenter)
     }
 }
 
@@ -625,7 +709,6 @@ internal fun scheduleJudgmentDetailText(judgment: ScheduleJudgment): String = wh
     ScheduleJudgment.Missed -> stringResource(R.string.judgment_detail_missed)
 }
 
-/** Shows whether a dose was within the ±10 minute schedule window ("Sesuai" vs "Tidak sesuai"). */
 @Composable
 internal fun ScheduleJudgmentBadge(judgment: ScheduleJudgment, modifier: Modifier = Modifier) {
     val (color, container, icon, text) = when (judgment) {
@@ -635,7 +718,7 @@ internal fun ScheduleJudgmentBadge(judgment: ScheduleJudgment, modifier: Modifie
                 judgment.deltaMinutes > 0 -> stringResource(R.string.judgment_on_time_after, formatOffsetDuration(judgment.deltaMinutes))
                 else -> stringResource(R.string.judgment_on_time_early, formatOffsetDuration(judgment.deltaMinutes))
             }
-            JudgmentStyle(TakenGreen, TakenContainer.copy(alpha = 0.65f), MediTrackIcons.Check, label)
+            JudgmentStyle(TakenGreen, TakenContainer.copy(alpha = 0.7f), MediTrackIcons.Check, label)
         }
         is ScheduleJudgment.OffSchedule -> {
             val label = if (judgment.deltaMinutes > 0) {
@@ -643,10 +726,10 @@ internal fun ScheduleJudgmentBadge(judgment: ScheduleJudgment, modifier: Modifie
             } else {
                 stringResource(R.string.judgment_off_early, formatOffsetDuration(judgment.deltaMinutes))
             }
-            JudgmentStyle(ReminderAmber, ReminderContainer.copy(alpha = 0.85f), MediTrackIcons.Clock, label)
+            JudgmentStyle(ReminderAmber, ReminderContainer.copy(alpha = 0.9f), MediTrackIcons.Clock, label)
         }
         ScheduleJudgment.Missed -> JudgmentStyle(
-            MissedRed, MissedContainer.copy(alpha = 0.65f), MediTrackIcons.Close, stringResource(R.string.judgment_missed),
+            MissedRed, MissedContainer.copy(alpha = 0.7f), MediTrackIcons.Close, stringResource(R.string.judgment_missed),
         )
     }
     Row(
@@ -663,13 +746,19 @@ internal fun ScheduleJudgmentBadge(judgment: ScheduleJudgment, modifier: Modifie
 
 private data class JudgmentStyle(val color: Color, val container: Color, val icon: ImageVector, val text: String)
 
-/** Primary button for the main action on a page, filled with the teal brand gradient. */
+/** Primary button filled with the warm botanical sage gradient. */
 @Composable
 internal fun PrimaryButton(text: String, icon: ImageVector?, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
     Button(
         onClick = onClick, enabled = enabled,
-        modifier = modifier.heightIn(min = 52.dp)
-            .shadow(if (enabled) 6.dp else 0.dp, FieldShape, ambientColor = Teal.copy(alpha = 0.3f), spotColor = Teal.copy(alpha = 0.4f))
+        modifier = modifier
+            .heightIn(min = 52.dp)
+            .shadow(
+                if (enabled) 6.dp else 0.dp,
+                FieldShape,
+                ambientColor = TealDeep.copy(alpha = 0.18f),
+                spotColor = TealDeep.copy(alpha = 0.28f),
+            )
             .background(if (enabled) BrandGradient else SolidColor(TextSecondary.copy(alpha = 0.35f)), FieldShape),
         shape = FieldShape,
         colors = ButtonDefaults.buttonColors(

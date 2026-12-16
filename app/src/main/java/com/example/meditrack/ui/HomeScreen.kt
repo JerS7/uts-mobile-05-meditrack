@@ -1,6 +1,8 @@
 package com.example.meditrack.ui
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -22,6 +24,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -46,11 +49,6 @@ import java.util.Calendar
 /** The next enabled reminder, shown on the dashboard. */
 data class NextReminder(val medicine: String, val time: String, val minutesUntil: Long)
 
-/**
- * Dashboard: app name, counts from the database for today or for every record ([summaryScope]),
- * next reminder, and a timeline of today's doses. [summary] comes from a COUNT query in the DAO;
- * the default only exists for previews and tests.
- */
 @Composable
 fun HomeScreen(
     records: List<MedicationRecord>,
@@ -80,28 +78,30 @@ fun HomeScreen(
             },
         )
     }
-    // The timeline runs through the day by scheduled time, not by when each record was added.
     val todayRecords = records.filter { it.date == today }
         .sortedBy { record -> parseTime12h(record.scheduledTime)?.let { (h, m) -> h * 60 + m } ?: Int.MAX_VALUE }
-    val gap = Modifier.padding(bottom = 20.dp)
+    val gap = Modifier.padding(bottom = 18.dp)
     LazyColumn(
         modifier = modifier.fillMaxSize().testTag("home-list"),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 20.dp),
+        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 18.dp),
     ) {
         item(key = "header") { TopGreeting(hour, gap, user = user, onOpenAccount = { showAccountDialog = true }) }
-        item(key = "summary-scope") { SummaryScopeSelector(summaryScope, onSummaryScopeChange, Modifier.padding(bottom = 12.dp)) }
+        item(key = "summary-scope") { SummaryScopeSelector(summaryScope, onSummaryScopeChange, Modifier.padding(bottom = 14.dp)) }
         item(key = "hero") { HeroCard(summary, summaryScope, today, gap) }
         item(key = "next-reminder") { NextReminderCard(nextReminder, onOpenReminders, gap) }
         if (records.isNotEmpty()) item(key = "actions") {
             Row(gap.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 PrimaryButton(stringResource(R.string.action_log_dose), MediTrackIcons.Add, onLogDose, Modifier.weight(1f))
                 OutlinedButton(
-                    onClick = onOpenHistory, modifier = Modifier.weight(1f).heightIn(min = 52.dp), shape = FieldShape,
-                    border = androidx.compose.foundation.BorderStroke(1.dp, TealLight),
+                    onClick = onOpenHistory,
+                    modifier = Modifier.weight(1f).heightIn(min = 52.dp),
+                    shape = FieldShape,
+                    border = BorderStroke(1.dp, TrackBackground),
+                    colors = ButtonDefaults.outlinedButtonColors(containerColor = CardSurface, contentColor = TealInk),
                 ) {
                     SmallIcon(MediTrackIcons.History, Teal)
                     Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.action_open_history), color = Teal)
+                    Text(stringResource(R.string.action_open_history), color = TealInk, fontWeight = FontWeight.SemiBold)
                 }
             }
         }
@@ -151,39 +151,52 @@ private fun TopGreeting(
         },
     )
     val greeting = if (user != null) stringResource(R.string.greeting_with_name, baseGreeting, user.displayName) else baseGreeting
-    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        // App logo: a capsule on the brand gradient.
+    Row(
+        modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(13.dp),
+    ) {
         val appName = stringResource(R.string.app_name)
         Box(
-            Modifier.size(48.dp)
-                .shadow(8.dp, RoundedCornerShape(16.dp), spotColor = Teal.copy(alpha = 0.4f))
+            Modifier
+                .size(48.dp)
+                .shadow(8.dp, RoundedCornerShape(16.dp), ambientColor = TealDeep.copy(alpha = 0.16f), spotColor = TealDeep.copy(alpha = 0.24f))
                 .background(BrandGradient, RoundedCornerShape(16.dp))
                 .semantics { contentDescription = appName },
             contentAlignment = Alignment.Center,
         ) {
-            CapsuleIcon(Mint, Modifier.size(30.dp))
+            CapsuleIcon(WarmPeach, Modifier.size(29.dp), shell = CardSurface)
         }
-        Column(Modifier.weight(1f)) {
-            Text(greeting, style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(stringResource(R.string.home_eyebrow), style = MaterialTheme.typography.labelSmall, color = Teal)
+            Text(greeting, style = MaterialTheme.typography.titleLarge, color = TextPrimary, modifier = Modifier.semantics { heading() })
             Text(stringResource(R.string.home_app_description), style = MaterialTheme.typography.bodySmall, color = TextSecondary)
         }
+        val avatarShape = RoundedCornerShape(15.dp)
         if (user != null) {
             val accountLabel = stringResource(R.string.account_button_label, user.displayName)
             Box(
-                Modifier.size(44.dp)
-                    .clip(CircleShape)
-                    .background(TealContainer, CircleShape)
+                Modifier
+                    .size(44.dp)
+                    .clip(avatarShape)
+                    .background(ReminderContainer, avatarShape)
+                    .border(1.dp, ReminderAmber.copy(alpha = 0.28f), avatarShape)
                     .clickable(onClickLabel = accountLabel, onClick = onOpenAccount)
                     .semantics { contentDescription = accountLabel }
                     .testTag("account-avatar"),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(user.initial, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = TealInk)
+                Text(user.initial, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = ReminderAmber)
             }
         } else {
-            Box(Modifier.size(44.dp).background(TealContainer, CircleShape), contentAlignment = Alignment.Center) {
-                Icon(MediTrackIcons.Person, contentDescription = stringResource(R.string.profile_illustration), tint = Teal, modifier = Modifier.size(22.dp))
+            Box(
+                Modifier
+                    .size(44.dp)
+                    .background(ReminderContainer, avatarShape)
+                    .border(1.dp, ReminderAmber.copy(alpha = 0.22f), avatarShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(MediTrackIcons.Person, contentDescription = stringResource(R.string.profile_illustration), tint = ReminderAmber, modifier = Modifier.size(21.dp))
             }
         }
     }
@@ -197,7 +210,7 @@ private fun AccountDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        icon = { IconBadge(MediTrackIcons.Person, Teal, TealContainer, 48.dp, 24.dp) },
+        icon = { IconBadge(MediTrackIcons.Person, ReminderAmber, ReminderContainer, 48.dp, 24.dp) },
         title = { Text(stringResource(R.string.account_dialog_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -228,17 +241,40 @@ private fun AccountDialog(
     )
 }
 
+/** Soft tactile pill switcher replacing cold wireframe Material SegmentedButtons. */
 @Composable
 private fun SummaryScopeSelector(scope: SummaryScope, onChange: (SummaryScope) -> Unit, modifier: Modifier) {
-    SingleChoiceSegmentedButtonRow(modifier.fillMaxWidth().testTag("summary-scope")) {
-        SummaryScope.entries.forEachIndexed { index, option ->
-            SegmentedButton(
-                selected = scope == option,
-                onClick = { onChange(option) },
-                shape = SegmentedButtonDefaults.itemShape(index, SummaryScope.entries.size),
-                colors = SegmentedButtonDefaults.colors(activeContainerColor = TealContainer, activeContentColor = TealInk),
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(PanelBackground, RoundedCornerShape(16.dp))
+            .padding(4.dp)
+            .testTag("summary-scope"),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        SummaryScope.entries.forEach { option ->
+            val selected = scope == option
+            val pillShape = RoundedCornerShape(12.dp)
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .then(
+                        if (selected) Modifier.shadow(3.dp, pillShape, ambientColor = TextPrimary.copy(alpha = 0.08f))
+                        else Modifier,
+                    )
+                    .clip(pillShape)
+                    .background(if (selected) CardSurface else Color.Transparent, pillShape)
+                    .clickable(role = Role.Tab, onClick = { onChange(option) })
+                    .padding(vertical = 10.dp),
+                contentAlignment = Alignment.Center,
             ) {
-                Text(stringResource(if (option == SummaryScope.TODAY) R.string.summary_scope_today else R.string.summary_scope_all))
+                Text(
+                    text = stringResource(if (option == SummaryScope.TODAY) R.string.summary_scope_today else R.string.summary_scope_all),
+                    style = MaterialTheme.typography.labelLarge.copy(
+                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                    ),
+                    color = if (selected) TealInk else TextSecondary,
+                )
             }
         }
     }
@@ -252,7 +288,8 @@ private fun HeroCard(summary: RecordSummary, scope: SummaryScope, today: String,
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
                     if (allRecords) stringResource(R.string.home_all_label) else stringResource(R.string.home_today_label, Dates.display(today)),
-                    style = MaterialTheme.typography.labelMedium, color = Color.White.copy(alpha = 0.85f),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = WarmSun.copy(alpha = 0.95f),
                 )
                 Text(stringResource(R.string.home_hero_title), style = MaterialTheme.typography.titleLarge, color = Color.White)
                 Text(
@@ -261,14 +298,18 @@ private fun HeroCard(summary: RecordSummary, scope: SummaryScope, today: String,
                         allRecords -> stringResource(R.string.progress_hint_empty_all)
                         else -> stringResource(R.string.progress_hint_empty)
                     },
-                    style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.85f),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Color.White.copy(alpha = 0.88f),
                 )
             }
             AdherenceRing(
-                summary.adherence, stringResource(R.string.percent, summary.percent), stringResource(R.string.summary_adherence),
-                size = 116.dp, strokeWidth = 11.dp,
+                summary.adherence,
+                stringResource(R.string.percent, summary.percent),
+                stringResource(R.string.summary_adherence),
+                size = 114.dp,
+                strokeWidth = 10.dp,
                 textStyle = MaterialTheme.typography.displaySmall.copy(fontSize = 26.sp),
-                progressBrush = Brush.sweepGradient(listOf(Mint, Color.White, Mint)),
+                progressBrush = Brush.sweepGradient(listOf(WarmSun, Mint, Color.White, WarmSun)),
             )
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -276,35 +317,40 @@ private fun HeroCard(summary: RecordSummary, scope: SummaryScope, today: String,
             HeroStat(MediTrackIcons.Check, summary.taken, stringResource(R.string.summary_taken), Modifier.weight(1f))
             HeroStat(MediTrackIcons.Close, summary.missed, stringResource(R.string.summary_missed), Modifier.weight(1f))
         }
-        Spacer(Modifier.height(6.dp))
     }
 }
 
 @Composable
 private fun HeroStat(icon: ImageVector, value: Int, label: String, modifier: Modifier) {
     Column(
-        modifier.background(Color.White.copy(alpha = 0.16f), RoundedCornerShape(16.dp)).padding(horizontal = 12.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
+        modifier
+            .background(Color.White.copy(alpha = 0.14f), RoundedCornerShape(16.dp))
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(3.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            SmallIcon(icon, Color.White, 14.dp)
-            Text(label, style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.9f))
+            SmallIcon(icon, WarmSun, 13.dp)
+            Text(label, style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.92f))
         }
-        Text("$value", style = MaterialTheme.typography.displaySmall, color = Color.White)
+        Text("$value", style = MaterialTheme.typography.displaySmall.copy(fontSize = 26.sp), color = Color.White)
     }
 }
 
 @Composable
 private fun NextReminderCard(next: NextReminder?, onOpenReminders: () -> Unit, modifier: Modifier) {
-    SoftCard(modifier, padding = 16.dp) {
+    SoftCard(
+        modifier = modifier,
+        color = if (next != null) ReminderContainer.copy(alpha = 0.55f) else CardSurface,
+        padding = 16.dp,
+    ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            IconBadge(MediTrackIcons.Bell, ReminderAmber, ReminderContainer, 48.dp, 24.dp)
-            Column(Modifier.weight(1f)) {
+            IconBadge(MediTrackIcons.Bell, ReminderAmber, ReminderContainer, 46.dp, 22.dp)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(stringResource(R.string.next_reminder_title), style = MaterialTheme.typography.labelMedium, color = TextSecondary)
                 if (next == null) {
-                    Text(stringResource(R.string.next_reminder_none), style = MaterialTheme.typography.titleSmall)
+                    Text(stringResource(R.string.next_reminder_none), style = MaterialTheme.typography.titleSmall, color = TextPrimary)
                 } else {
-                    Text(next.medicine, style = MaterialTheme.typography.titleMedium)
+                    Text(next.medicine, style = MaterialTheme.typography.titleMedium, color = TextPrimary)
                     val totalHours = next.minutesUntil / 60
                     val days = totalHours / 24
                     val remHours = totalHours % 24
@@ -317,14 +363,24 @@ private fun NextReminderCard(next: NextReminder?, onOpenReminders: () -> Unit, m
                     Text(stringResource(R.string.next_reminder_at, next.time, until), style = MaterialTheme.typography.bodyMedium, color = ReminderAmber)
                 }
             }
-            TextButton(onClick = onOpenReminders) {
-                Text(stringResource(if (next == null) R.string.action_set_reminder else R.string.action_manage), color = Teal, fontWeight = FontWeight.SemiBold)
+            Box(
+                Modifier
+                    .clip(CircleShape)
+                    .background(CardSurface, CircleShape)
+                    .border(1.dp, TrackBackground, CircleShape)
+                    .clickable(onClick = onOpenReminders)
+                    .padding(horizontal = 14.dp, vertical = 8.dp),
+            ) {
+                Text(
+                    stringResource(if (next == null) R.string.action_set_reminder else R.string.action_manage),
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                    color = TealInk,
+                )
             }
         }
     }
 }
 
-/** A dose on today's timeline: scheduled time on the left, a dot and line, then the card. */
 @Composable
 private fun TimelineItem(record: MedicationRecord, isLast: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val color = if (record.status == DoseStatus.TAKEN) TakenGreen else MissedRed
@@ -334,24 +390,28 @@ private fun TimelineItem(record: MedicationRecord, isLast: Boolean, onClick: () 
             Text(clock, style = MaterialTheme.typography.titleSmall, color = TextPrimary)
             Text(period, style = MaterialTheme.typography.labelSmall, color = TextSecondary)
             Spacer(Modifier.height(6.dp))
-            Box(Modifier.size(14.dp).background(color.copy(alpha = 0.2f), CircleShape), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(14.dp).background(color.copy(alpha = 0.18f), CircleShape), contentAlignment = Alignment.Center) {
                 Box(Modifier.size(8.dp).background(color, CircleShape))
             }
             if (!isLast) Box(Modifier.width(2.dp).weight(1f).background(TrackBackground))
         }
-        RecordCard(record, Modifier.weight(1f).padding(start = 4.dp, bottom = 16.dp), onClick = onClick)
+        RecordCard(record, Modifier.weight(1f).padding(start = 6.dp, bottom = 16.dp), onClick = onClick)
     }
 }
 
 @Composable
 private fun AcademicFooter(modifier: Modifier = Modifier) {
     Row(
-        modifier.fillMaxWidth().background(TealContainer.copy(alpha = 0.6f), RoundedCornerShape(20.dp)).padding(16.dp),
+        modifier
+            .fillMaxWidth()
+            .background(PanelBackground.copy(alpha = 0.7f), RoundedCornerShape(20.dp))
+            .border(1.dp, TrackBackground.copy(alpha = 0.7f), RoundedCornerShape(20.dp))
+            .padding(16.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        SmallIcon(MediTrackIcons.Shield, Teal, 22.dp)
+        SmallIcon(MediTrackIcons.Shield, ReminderAmber, 20.dp)
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(stringResource(R.string.home_disclaimer), style = MaterialTheme.typography.bodyMedium, color = TealInk)
+            Text(stringResource(R.string.home_disclaimer), style = MaterialTheme.typography.bodyMedium, color = TextPrimary)
             Text(stringResource(R.string.footer_project), style = MaterialTheme.typography.bodySmall, color = TextSecondary)
             Text(stringResource(R.string.footer_disclaimer), style = MaterialTheme.typography.bodySmall, color = TextSecondary)
         }

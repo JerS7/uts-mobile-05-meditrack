@@ -8,6 +8,7 @@ import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -18,12 +19,16 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -133,14 +138,20 @@ fun ReminderScreen(
 
     Column(
         modifier.fillMaxSize().verticalScroll(rememberScrollState()).testTag("reminder-page")
-            .padding(horizontal = 16.dp, vertical = 20.dp),
-        verticalArrangement = Arrangement.spacedBy(20.dp),
+            .padding(horizontal = 18.dp, vertical = 18.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
-        PageHeader(stringResource(R.string.reminder_title), stringResource(R.string.reminder_subtitle), MediTrackIcons.Bell)
+        PageHeader(
+            stringResource(R.string.reminder_title),
+            stringResource(R.string.reminder_subtitle),
+            MediTrackIcons.Bell,
+            accentColor = ReminderAmber,
+            accentContainer = ReminderContainer,
+        )
         if (!notificationsAllowed || !exactAllowed) {
             SoftCard(color = ReminderContainer, padding = 16.dp) {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    IconBadge(MediTrackIcons.Info, ReminderAmber, Color.White, 36.dp, 18.dp)
+                    IconBadge(MediTrackIcons.Info, ReminderAmber, CardSurface, 36.dp, 18.dp)
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         if (!notificationsAllowed) {
                             Text(stringResource(R.string.reminder_notifications_off), style = MaterialTheme.typography.bodyLarge, color = TextPrimary)
@@ -188,15 +199,37 @@ fun ReminderScreen(
                     ReminderRepeat.WEEKLY to R.string.repeat_weekly,
                     ReminderRepeat.ONCE to R.string.repeat_once,
                 )
-                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().testTag("reminder-repeat-selector")) {
-                    repeatOptions.forEachIndexed { index, (option, labelRes) ->
-                        SegmentedButton(
-                            selected = repeatMode == option,
-                            onClick = { repeatMode = option; error = null; message = null },
-                            shape = SegmentedButtonDefaults.itemShape(index, repeatOptions.size),
-                            colors = SegmentedButtonDefaults.colors(activeContainerColor = TealContainer, activeContentColor = TealInk),
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(PanelBackground, RoundedCornerShape(16.dp))
+                        .padding(4.dp)
+                        .testTag("reminder-repeat-selector"),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    repeatOptions.forEach { (option, labelRes) ->
+                        val selected = repeatMode == option
+                        val pillShape = RoundedCornerShape(12.dp)
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .then(
+                                    if (selected) Modifier.shadow(3.dp, pillShape, ambientColor = TextPrimary.copy(alpha = 0.08f))
+                                    else Modifier,
+                                )
+                                .clip(pillShape)
+                                .background(if (selected) CardSurface else Color.Transparent, pillShape)
+                                .clickable(role = Role.Tab, onClick = { repeatMode = option; error = null; message = null })
+                                .padding(vertical = 10.dp, horizontal = 4.dp),
+                            contentAlignment = Alignment.Center,
                         ) {
-                            Text(stringResource(labelRes), style = MaterialTheme.typography.labelMedium)
+                            Text(
+                                text = stringResource(labelRes),
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                                ),
+                                color = if (selected) TealInk else TextSecondary,
+                            )
                         }
                     }
                 }
@@ -233,10 +266,10 @@ fun ReminderScreen(
             }
 
             Row(
-                Modifier.fillMaxWidth().background(PageBackground, RoundedCornerShape(12.dp)).padding(12.dp),
+                Modifier.fillMaxWidth().background(PageTint, RoundedCornerShape(12.dp)).padding(12.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                SmallIcon(MediTrackIcons.Info, Teal, 16.dp)
+                SmallIcon(MediTrackIcons.Info, ReminderAmber, 16.dp)
                 Text(stringResource(R.string.reminder_notification_hint), style = MaterialTheme.typography.bodySmall, color = TextSecondary)
             }
             PrimaryButton(
@@ -293,12 +326,12 @@ fun ReminderScreen(
                 SoftCard(padding = 16.dp) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                         Column(
-                            Modifier.background(if (reminder.enabled) TealContainer else PanelBackground, RoundedCornerShape(16.dp))
+                            Modifier.background(if (reminder.enabled) ReminderContainer else PanelBackground, RoundedCornerShape(16.dp))
                                 .padding(horizontal = 12.dp, vertical = 10.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
-                            Text(clock, style = MaterialTheme.typography.titleLarge, color = if (reminder.enabled) TealInk else TextSecondary)
-                            Text(period, style = MaterialTheme.typography.labelSmall, color = if (reminder.enabled) Teal else TextSecondary)
+                            Text(clock, style = MaterialTheme.typography.titleLarge, color = if (reminder.enabled) ReminderAmber else TextSecondary)
+                            Text(period, style = MaterialTheme.typography.labelSmall, color = if (reminder.enabled) ReminderAmber else TextSecondary)
                         }
                         Column(Modifier.weight(1f)) {
                             Text(reminder.medicine, style = MaterialTheme.typography.titleMedium)

@@ -1,9 +1,11 @@
 package com.example.meditrack.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
@@ -48,7 +50,7 @@ fun HistoryScreen(
 
     LazyColumn(
         modifier = modifier.fillMaxSize().testTag("history-list"),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 20.dp),
+        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 18.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         item(key = "title") {
@@ -72,6 +74,12 @@ fun HistoryScreen(
                     }) else null,
                     singleLine = true,
                     shape = FieldShape,
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedContainerColor = CardSurface,
+                        unfocusedContainerColor = PageTint,
+                        focusedBorderColor = Teal,
+                        unfocusedBorderColor = TrackBackground,
+                    ),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                     keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
                 )
@@ -106,7 +114,7 @@ fun HistoryScreen(
             }
         }
         item(key = "records-header") {
-            SoftCard(color = TealContainer.copy(alpha = 0.6f), padding = 16.dp) {
+            SoftCard(color = TealContainer.copy(alpha = 0.45f), padding = 16.dp) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     AdherenceRing(
                         summary.adherence, stringResource(R.string.percent, summary.percent), "",
@@ -142,12 +150,21 @@ fun HistoryScreen(
 @Composable
 private fun DayHeader(label: String) {
     Row(
-        Modifier.fillMaxWidth().padding(top = 8.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
+        Modifier.fillMaxWidth().padding(top = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        IconBadge(MediTrackIcons.Calendar, Teal, TealContainer, 30.dp, 16.dp)
-        Text(label, style = MaterialTheme.typography.titleSmall, color = TealInk, modifier = Modifier.semantics { heading() })
-        HorizontalDivider(Modifier.weight(1f), color = TrackBackground)
+        Row(
+            Modifier
+                .background(PanelBackground, RoundedCornerShape(12.dp))
+                .padding(horizontal = 12.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            SmallIcon(MediTrackIcons.Calendar, ReminderAmber, 15.dp)
+            Text(label, style = MaterialTheme.typography.titleSmall, color = TextPrimary, modifier = Modifier.semantics { heading() })
+        }
+        HorizontalDivider(Modifier.weight(1f), color = TrackBackground.copy(alpha = 0.7f))
     }
 }
 

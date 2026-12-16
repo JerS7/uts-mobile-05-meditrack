@@ -8,6 +8,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -49,7 +50,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.Calendar
 
-private val NavBarShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+private val NavDockShape = RoundedCornerShape(26.dp)
 
 /** Navigation routes. `form` without an ID adds a record; with an ID it edits that record. */
 object Routes {
@@ -150,27 +151,48 @@ fun MediTrackApp(
         containerColor = Color.Transparent,
         snackbarHost = { SnackbarHost(snackbar) },
         bottomBar = {
-            NavigationBar(
-                containerColor = Color.White, tonalElevation = 0.dp,
-                modifier = Modifier
-                    .shadow(18.dp, NavBarShape, ambientColor = Teal.copy(alpha = 0.12f), spotColor = Teal.copy(alpha = 0.22f))
-                    .clip(NavBarShape),
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                contentAlignment = Alignment.Center,
             ) {
-                // Detail has no tab of its own, so the tab it was opened from stays lit.
-                val current = backStackEntry?.destination
-                val destination = if (current?.route == Routes.DETAIL) navController.previousBackStackEntry?.destination else current
-                TopLevel.entries.forEach { item ->
-                    NavigationBarItem(
-                        selected = destination?.hierarchy?.any { it.route == item.route } == true,
-                        onClick = { navController.navigateTopLevel(item.target) },
-                        icon = { Icon(item.icon, contentDescription = null) },
-                        label = { Text(stringResource(item.label)) },
-                        modifier = Modifier.testTag("nav-${item.name.lowercase()}"),
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = TealInk, selectedTextColor = Teal, indicatorColor = TealContainer,
-                            unselectedIconColor = TextSecondary, unselectedTextColor = TextSecondary,
-                        ),
-                    )
+                NavigationBar(
+                    containerColor = CardSurface,
+                    tonalElevation = 0.dp,
+                    windowInsets = WindowInsets(0, 0, 0, 0),
+                    modifier = Modifier
+                        .widthIn(max = 560.dp)
+                        .fillMaxWidth()
+                        .shadow(
+                            elevation = 14.dp,
+                            shape = NavDockShape,
+                            ambientColor = TextPrimary.copy(alpha = 0.08f),
+                            spotColor = TextPrimary.copy(alpha = 0.14f),
+                        )
+                        .clip(NavDockShape)
+                        .border(1.dp, TrackBackground.copy(alpha = 0.85f), NavDockShape),
+                ) {
+                    // Detail has no tab of its own, so the tab it was opened from stays lit.
+                    val current = backStackEntry?.destination
+                    val destination = if (current?.route == Routes.DETAIL) navController.previousBackStackEntry?.destination else current
+                    TopLevel.entries.forEach { item ->
+                        NavigationBarItem(
+                            selected = destination?.hierarchy?.any { it.route == item.route } == true,
+                            onClick = { navController.navigateTopLevel(item.target) },
+                            icon = { Icon(item.icon, contentDescription = null) },
+                            label = { Text(stringResource(item.label)) },
+                            modifier = Modifier.testTag("nav-${item.name.lowercase()}"),
+                            colors = NavigationBarItemDefaults.colors(
+                                selectedIconColor = TealInk,
+                                selectedTextColor = TealInk,
+                                indicatorColor = TealContainer,
+                                unselectedIconColor = TextSecondary,
+                                unselectedTextColor = TextSecondary,
+                            ),
+                        )
+                    }
                 }
             }
         },

@@ -3,36 +3,39 @@ package com.example.meditrack.ui.theme
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 
-// Clinical teal family: the main brand colour, from deep (text on light) to mint (highlights).
-val TealDeep = Color(0xFF00423D)
-val Teal = Color(0xFF006D66)
-val TealBright = Color(0xFF00877D)
-val Mint = Color(0xFF52D6C4)
-val TealContainer = Color(0xFFDDF8F5)
-val TealInk = Color(0xFF004D47)
-val TealLight = Color(0xFF7FD8CF)
+// Warm Wellness botanical sage family (replaces cold surgical hospital teal).
+val TealDeep = Color(0xFF244336)
+val Teal = Color(0xFF3B6B56)
+val TealBright = Color(0xFF538870)
+val Mint = Color(0xFFB7DEC5)
+val TealContainer = Color(0xFFE6F0EA)
+val TealInk = Color(0xFF1F3A2E)
+val TealLight = Color(0xFFB8CFC1)
 
-// Surfaces.
-val PageBackground = Color(0xFFF2F7F6)
-val PageTint = Color(0xFFE2F4F1)
-val PanelBackground = Color(0xFFF0F3F4)
-val TrackBackground = Color(0xFFE0E4E6)
-val SoftOutline = Color(0xFF7E9693)
+// Warm cream, linen, and sand surfaces (replaces sterile bluish-grey hospital surfaces).
+val CardSurface = Color(0xFFFFFDF9)
+val PageBackground = Color(0xFFF6F1E9)
+val PageTint = Color(0xFFFDF8F1)
+val PanelBackground = Color(0xFFEFE9DF)
+val TrackBackground = Color(0xFFE3DCD0)
+val SoftOutline = Color(0xFF91887C)
 
-// Text.
-val TextPrimary = Color(0xFF202526)
-val TextSecondary = Color(0xFF4B5859)
+// Warm espresso & stone typography.
+val TextPrimary = Color(0xFF25231F)
+val TextSecondary = Color(0xFF686259)
 
-// Dose status and reminders.
-val TakenGreen = Color(0xFF007D35)
-val TakenContainer = Color(0xFFCBE7D8)
-val MissedRed = Color(0xFFC92329)
-val MissedContainer = Color(0xFFFFDAD8)
-val ReminderAmber = Color(0xFFA35C00)
-val ReminderContainer = Color(0xFFFFEBCC)
+// Gentle natural accents: leaf green, terracotta coral, and warm apricot/amber.
+val TakenGreen = Color(0xFF2E7A50)
+val TakenContainer = Color(0xFFDCEFE3)
+val MissedRed = Color(0xFFC25443)
+val MissedContainer = Color(0xFFFBE6E1)
+val ReminderAmber = Color(0xFFB86B25)
+val ReminderContainer = Color(0xFFFDF0DF)
+val WarmPeach = Color(0xFFF3B391)
+val WarmSun = Color(0xFFF8D49D)
 
-/** Main gradient for banners and the primary button: deep teal to bright teal. */
+/** Warm botanical sage gradient for the hero summary card and primary actions. */
 val BrandGradient = Brush.linearGradient(listOf(TealDeep, Teal, TealBright))
 
-/** Page background: a faint mint wash at the top that fades into the page colour. */
-val PageGradient = Brush.verticalGradient(0f to PageTint, 0.35f to PageBackground, 1f to PageBackground)
+/** Warm sunlit cream wash at the top fading gently into soft linen. */
+val PageGradient = Brush.verticalGradient(0f to PageTint, 0.38f to PageBackground, 1f to Color(0xFFF3EDE3))

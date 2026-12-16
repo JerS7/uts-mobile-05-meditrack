@@ -1,7 +1,12 @@
 package com.example.meditrack.ui
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -46,22 +51,29 @@ fun DetailScreen(
 
     val taken = record.status == DoseStatus.TAKEN
     Column(
-        modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 20.dp).testTag("detail-screen"),
+        modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 18.dp).testTag("detail-screen"),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        TextButton(onClick = onBack, contentPadding = PaddingValues(horizontal = 4.dp)) {
-            SmallIcon(MediTrackIcons.Back, Teal)
-            Spacer(Modifier.width(6.dp))
-            Text(stringResource(R.string.action_back), color = Teal)
+        Row(
+            Modifier
+                .background(CardSurface, CircleShape)
+                .border(1.dp, TrackBackground, CircleShape)
+                .clickable(onClick = onBack)
+                .padding(horizontal = 14.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            SmallIcon(MediTrackIcons.Back, Teal, 16.dp)
+            Text(stringResource(R.string.action_back), style = MaterialTheme.typography.labelLarge, color = TealInk)
         }
         PageHeader(stringResource(R.string.detail_title), stringResource(R.string.detail_subtitle), MediTrackIcons.Pill)
-        SoftCard(padding = 16.dp) {
+        SoftCard(padding = 18.dp) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 CapsuleBadge(if (taken) TakenGreen else MissedRed, if (taken) TakenContainer else MissedContainer, 52.dp)
-                Text(record.name, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f).semantics { heading() })
+                Text(record.name, style = MaterialTheme.typography.titleLarge, color = TextPrimary, modifier = Modifier.weight(1f).semantics { heading() })
                 StatusPill(taken)
             }
-            HorizontalDivider(color = TrackBackground)
+            HorizontalDivider(color = TrackBackground.copy(alpha = 0.7f))
             DetailRow(MediTrackIcons.Pill, stringResource(R.string.detail_name), record.name)
             DetailRow(MediTrackIcons.Calendar, stringResource(R.string.detail_date), Dates.display(record.date))
             DetailRow(MediTrackIcons.Clock, stringResource(R.string.detail_scheduled), record.scheduledTime)
@@ -82,8 +94,11 @@ fun DetailScreen(
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             PrimaryButton(stringResource(R.string.action_edit), MediTrackIcons.Edit, onEdit, Modifier.weight(1f))
             OutlinedButton(
-                onClick = { confirmDelete = true }, modifier = Modifier.weight(1f).heightIn(min = 52.dp), shape = FieldShape,
-                border = androidx.compose.foundation.BorderStroke(1.dp, MissedContainer),
+                onClick = { confirmDelete = true },
+                modifier = Modifier.weight(1f).heightIn(min = 52.dp),
+                shape = FieldShape,
+                border = BorderStroke(1.dp, MissedContainer),
+                colors = ButtonDefaults.outlinedButtonColors(containerColor = CardSurface, contentColor = MissedRed),
             ) {
                 SmallIcon(MediTrackIcons.Trash, MissedRed)
                 Spacer(Modifier.width(8.dp))
