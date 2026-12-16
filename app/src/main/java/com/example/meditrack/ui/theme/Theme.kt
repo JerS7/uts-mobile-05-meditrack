@@ -26,7 +26,8 @@ private val MediTrackColors = lightColorScheme(
     onSurface = TextPrimary,
     surfaceVariant = PanelBackground,
     onSurfaceVariant = TextSecondary,
-    outline = TextSecondary,
+    // Borders of the search field and segmented buttons: softer than text, still 3:1 on white.
+    outline = SoftOutline,
     outlineVariant = TrackBackground,
     error = MissedRed,
     onError = Color.White,

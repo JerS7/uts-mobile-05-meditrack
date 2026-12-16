@@ -36,14 +36,53 @@ fun MedicationRecord.toEntity() = MedicationEntity(
     note = note, status = status.name,
 )
 
+/** Result of [MedicationDao.observeCounts]; the column names match the query's AS names. */
+data class RecordCounts(val total: Int, val taken: Int, val missed: Int)
+
 @Dao
 interface MedicationDao {
     /** Newest day first; within a day, the most recently added record first. */
     @Query("SELECT * FROM medication_records ORDER BY date DESC, sequence DESC")
     fun observeRecords(): Flow<List<MedicationEntity>>
 
+    /**
+     * Riwayat search and filters in one query. [query] is part of a name or alias, already
+     * escaped for LIKE (see HistoryFilter.searchText); '' matches every name. A null
+     * [status] or [date] matches every status or day. LIKE ignores upper/lower case.
+     */
+    @Query("""SELECT * FROM medication_records
+        WHERE (:query = '' OR name LIKE '%' || :query || '%' ESCAPE '\')
+        AND (:status IS NULL OR status = :status)
+        AND (:date IS NULL OR date = :date)
+        ORDER BY date DESC, sequence DESC""")
+    fun observeFiltered(query: String, status: String?, date: String?): Flow<List<MedicationEntity>>
+
+    /**
+     * Dashboard counts, counted by the database. A null [date] counts every record;
+     * otherwise only that day. COUNT gives 0 (not null) when nothing matches.
+     */
+    @Query("""SELECT COUNT(*) AS total,
+        COUNT(CASE WHEN status = 'TAKEN' THEN 1 END) AS taken,
+        COUNT(CASE WHEN status = 'MISSED' THEN 1 END) AS missed
+        FROM medication_records
+        WHERE (:date IS NULL OR date = :date)""")
+    fun observeCounts(date: String?): Flow<RecordCounts>
+
     @Query("SELECT * FROM medication_records WHERE id = :id")
     suspend fun find(id: String): MedicationEntity?
+
+    /** Emits the record again after every change, and null once it is deleted. */
+    @Query("SELECT * FROM medication_records WHERE id = :id")
+    fun observeById(id: String): Flow<MedicationEntity?>
+
+    /** Checks whether a dose for this medicine and scheduled time is already logged on [date]. */
+    @Query("""SELECT EXISTS(
+        SELECT 1 FROM medication_records
+        WHERE date = :date
+        AND lower(trim(name)) = lower(trim(:medicine))
+        AND scheduledTime = :scheduledTime
+    )""")
+    suspend fun hasRecordForSchedule(date: String, medicine: String, scheduledTime: String): Boolean
 
     @Insert
     suspend fun insert(record: MedicationEntity)
@@ -87,10 +126,12 @@ interface MedicineCatalogDao {
 /**
  * One database for records, the reference name catalog, and reminders.
  * Version 1 held records only; reminders and the catalog lived in separate files.
+ * Version 3 has the same tables as version 2; only the sample records change.
+ * Version 4 adds repeatMode and daysMask to reminders for one-time and weekly schedules.
  */
 @Database(
     entities = [MedicationEntity::class, CatalogMedicine::class, MedicationReminder::class],
-    version = 2, exportSchema = true,
+    version = 4, exportSchema = true,
 )
 abstract class MediTrackDatabase : RoomDatabase() {
     abstract fun medicationDao(): MedicationDao
@@ -118,7 +159,7 @@ abstract class MediTrackDatabase : RoomDatabase() {
         fun open(context: Context, name: String, importLegacyFiles: Boolean = false): MediTrackDatabase {
             val appContext = context.applicationContext
             return Room.databaseBuilder(appContext, MediTrackDatabase::class.java, name)
-                .addMigrations(migration1To2())
+                .addMigrations(migration1To2(), migration2To3(), migration3To4())
                 .addCallback(object : Callback() {
                     override fun onCreate(db: SupportSQLiteDatabase) = seedCatalog(db)
                     override fun onOpen(db: SupportSQLiteDatabase) {
@@ -161,6 +202,51 @@ abstract class MediTrackDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * Version 3 gives the sample records ("Isi data contoh") simulation names and notes
+         * again. Only rows with a sample ID that still hold the old name or note change, so
+         * the user's own records and sample records the user has edited stay as they are.
+         * No table changes.
+         */
+        internal fun migration2To3() = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                legacyDemoNames.forEach { (id, names) ->
+                    db.execSQL(
+                        "UPDATE `medication_records` SET name = ? WHERE id = ? AND name = ?",
+                        arrayOf<Any?>(names.first, id, names.second),
+                    )
+                }
+                val notes = demoMedicationRecords().associate { it.id to it.note }
+                version2DemoNotes.forEach { (id, oldNote) ->
+                    db.execSQL(
+                        "UPDATE `medication_records` SET note = ? WHERE id = ? AND note = ?",
+                        arrayOf<Any?>(notes.getValue(id), id, oldNote),
+                    )
+                }
+            }
+        }
+
+        /**
+         * Version 4 adds repeatMode and daysMask to reminders. Existing reminders keep their
+         * previous daily behaviour (`DAILY`, all 7 days selected).
+         */
+        internal fun migration3To4() = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `reminders_new` (" +
+                        "`id` TEXT NOT NULL, `medicine` TEXT NOT NULL, `hour` INTEGER NOT NULL, " +
+                        "`minute` INTEGER NOT NULL, `enabled` INTEGER NOT NULL, " +
+                        "`repeatMode` TEXT NOT NULL, `daysMask` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+                )
+                db.execSQL(
+                    "INSERT INTO `reminders_new` (id, medicine, hour, minute, enabled, repeatMode, daysMask) " +
+                        "SELECT id, medicine, hour, minute, enabled, 'DAILY', 127 FROM `reminders`",
+                )
+                db.execSQL("DROP TABLE `reminders`")
+                db.execSQL("ALTER TABLE `reminders_new` RENAME TO `reminders`")
+            }
+        }
+
         private fun seedCatalog(db: SupportSQLiteDatabase) {
             catalogSeed.forEach { medicine ->
                 db.execSQL(
@@ -182,7 +268,7 @@ abstract class MediTrackDatabase : RoomDatabase() {
                         old.rawQuery("SELECT id, medicine, hour, minute, enabled FROM reminders", null).use { rows ->
                             while (rows.moveToNext()) {
                                 db.execSQL(
-                                    "INSERT OR IGNORE INTO reminders (id, medicine, hour, minute, enabled) VALUES (?, ?, ?, ?, ?)",
+                                    "INSERT OR IGNORE INTO reminders (id, medicine, hour, minute, enabled, repeatMode, daysMask) VALUES (?, ?, ?, ?, ?, 'DAILY', 127)",
                                     arrayOf<Any?>(rows.getString(0), rows.getString(1), rows.getInt(2), rows.getInt(3), rows.getInt(4)),
                                 )
                             }

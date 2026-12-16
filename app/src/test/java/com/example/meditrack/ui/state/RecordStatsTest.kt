@@ -29,11 +29,42 @@ class RecordStatsTest {
         assertEquals(0f, empty.adherence)
     }
 
-    @Test fun filtersByStatusAndDateAndKeepOrder() {
-        assertEquals(listOf("a", "b", "c", "d"), records.filtered(StatusFilter.ALL, null).map { it.id })
-        assertEquals(listOf("a", "c", "d"), records.filtered(StatusFilter.TAKEN, null).map { it.id })
-        assertEquals(listOf("b"), records.filtered(StatusFilter.MISSED, "2026-11-12").map { it.id })
-        assertEquals(listOf("d"), records.filtered(StatusFilter.ALL, "2026-11-11").map { it.id })
-        assertTrue(records.filtered(StatusFilter.MISSED, "2026-11-11").isEmpty())
+    @Test fun historyFilterMapsStatusForTheDatabase() {
+        assertNull(HistoryFilter().statusValue)
+        assertEquals("TAKEN", HistoryFilter(status = StatusFilter.TAKEN).statusValue)
+        assertEquals("MISSED", HistoryFilter(status = StatusFilter.MISSED).statusValue)
+    }
+
+    @Test fun historyFilterTrimsAndEscapesSearchText() {
+        assertEquals("", HistoryFilter(query = "   ").searchText)
+        assertEquals("Simulasi A", HistoryFilter(query = "  Simulasi A ").searchText)
+        assertEquals("50\\%", HistoryFilter(query = "50%").searchText)
+        assertEquals("a\\_b", HistoryFilter(query = "a_b").searchText)
+        assertEquals("a\\\\b", HistoryFilter(query = "a\\b").searchText)
+    }
+
+    @Test fun historyFilterIsActiveOnlyWhenSomethingIsChosen() {
+        assertFalse(HistoryFilter().isActive)
+        assertFalse(HistoryFilter(query = "  ").isActive)
+        assertTrue(HistoryFilter(query = "obat").isActive)
+        assertTrue(HistoryFilter(status = StatusFilter.MISSED).isActive)
+        assertTrue(HistoryFilter(date = "2026-11-12").isActive)
+    }
+
+    @Test fun scheduleJudgmentAppliesTenMinuteTolerance() {
+        assertEquals(ScheduleJudgment.OnTime(0), evaluateScheduleJudgment(DoseStatus.TAKEN, "08:00 AM", "08:00 AM"))
+        assertEquals(ScheduleJudgment.OnTime(10), evaluateScheduleJudgment(DoseStatus.TAKEN, "08:00 AM", "08:10 AM"))
+        assertEquals(ScheduleJudgment.OnTime(-10), evaluateScheduleJudgment(DoseStatus.TAKEN, "08:00 AM", "07:50 AM"))
+
+        assertEquals(ScheduleJudgment.OffSchedule(11), evaluateScheduleJudgment(DoseStatus.TAKEN, "08:00 AM", "08:11 AM"))
+        assertEquals(ScheduleJudgment.OffSchedule(-15), evaluateScheduleJudgment(DoseStatus.TAKEN, "08:00 AM", "07:45 AM"))
+        assertEquals(ScheduleJudgment.OffSchedule(125), evaluateScheduleJudgment(DoseStatus.TAKEN, "08:00 AM", "10:05 AM"))
+
+        // Late-night dose taken just after midnight stays within 10 minutes.
+        assertEquals(ScheduleJudgment.OnTime(7), evaluateScheduleJudgment(DoseStatus.TAKEN, "11:55 PM", "12:02 AM"))
+
+        // Missed dose is never compliant regardless of times.
+        assertEquals(ScheduleJudgment.Missed, evaluateScheduleJudgment(DoseStatus.MISSED, "08:00 AM", null))
+        assertEquals(ScheduleJudgment.Missed, evaluateScheduleJudgment(DoseStatus.MISSED, "08:00 AM", "08:00 AM"))
     }
 }

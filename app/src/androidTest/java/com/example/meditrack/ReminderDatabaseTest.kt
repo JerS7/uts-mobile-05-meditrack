@@ -2,6 +2,8 @@ package com.example.meditrack
 
 import androidx.test.platform.app.InstrumentationRegistry
 import com.example.meditrack.reminders.MedicationReminder
+import com.example.meditrack.reminders.ReminderRepeat
+import com.example.meditrack.reminders.WeekdayBit
 import com.example.meditrack.data.MediTrackDatabase
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -21,7 +23,11 @@ class ReminderDatabaseTest {
             database.close()
             database = MediTrackDatabase.open(context, name)
             assertEquals(reminder, database.reminders().find(reminder.id))
-            val edited = reminder.copy(hour = 10, minute = 15, enabled = false)
+            val edited = reminder.copy(
+                hour = 10, minute = 15, enabled = false,
+                repeatMode = ReminderRepeat.WEEKLY.name,
+                daysMask = WeekdayBit.MON.bit or WeekdayBit.THU.bit,
+            )
             database.reminders().save(edited)
             assertEquals(edited, database.reminders().find(reminder.id))
             assertTrue(database.reminders().enabled().isEmpty())

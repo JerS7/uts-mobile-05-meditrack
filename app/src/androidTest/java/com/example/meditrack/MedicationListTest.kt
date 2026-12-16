@@ -1,11 +1,17 @@
 package com.example.meditrack
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import com.example.meditrack.data.demoMedicationRecords
-import com.example.meditrack.model.MedicationRecord
 import com.example.meditrack.ui.HistoryScreen
 import com.example.meditrack.ui.HomeScreen
+import com.example.meditrack.ui.state.HistoryFilter
+import com.example.meditrack.ui.state.RecordSummary
+import com.example.meditrack.ui.state.SummaryScope
+import com.example.meditrack.ui.state.StatusFilter
 import com.example.meditrack.ui.theme.MediTrackTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -27,6 +33,26 @@ class MedicationListTest {
         }
     }
 
+    @Test fun dashboardSwitchesBetweenTodayAndAllRecords() {
+        var scope by mutableStateOf(SummaryScope.TODAY)
+        compose.setContent {
+            MediTrackTheme {
+                // Counts as the database would give them: 3 today, 5 in total.
+                val summary = if (scope == SummaryScope.TODAY) RecordSummary(3, 2, 1) else RecordSummary(5, 3, 2)
+                HomeScreen(records = demoMedicationRecords(today), today = today, summaryScope = scope, summary = summary, onSummaryScopeChange = { scope = it })
+            }
+        }
+        compose.onNodeWithText("MEDITRACK • PENCATAT KONSUMSI OBAT").assertIsDisplayed()
+        compose.onNodeWithText("2 dari 3 dosis tercatat telah diminum").assertIsDisplayed()
+        compose.onNodeWithText("66%").assertIsDisplayed()
+
+        compose.onNode(hasText("Semua") and hasClickAction()).performClick()
+        assertEquals(SummaryScope.ALL, scope)
+        compose.onNodeWithText("Ringkasan semua catatan").assertIsDisplayed()
+        compose.onNodeWithText("3 dari 5 dosis tercatat telah diminum").assertIsDisplayed()
+        compose.onNodeWithText("60%").assertIsDisplayed()
+    }
+
     @Test fun firstLaunchShowsEmptyStateWithSampleDataButton() {
         var demoRequested = false
         compose.setContent { MediTrackTheme { HomeScreen(records = emptyList(), today = today, onAddDemoRecords = { demoRequested = true }) } }
@@ -43,14 +69,39 @@ class MedicationListTest {
         compose.onNodeWithText("Belum ada catatan hari ini").assertIsDisplayed()
     }
 
-    @Test fun historyFiltersByStatus() {
-        val records: List<MedicationRecord> = demoMedicationRecords(today)
-        compose.setContent { MediTrackTheme { HistoryScreen(records = records, today = today) } }
+    @Test fun historySendsSearchAndStatusToTheFilter() {
+        var filter by mutableStateOf(HistoryFilter())
+        compose.setContent {
+            MediTrackTheme {
+                HistoryScreen(records = demoMedicationRecords(today), today = today, filter = filter, onFilterChange = { filter = it })
+            }
+        }
         compose.onNodeWithText("3 Catatan").assertIsDisplayed()
-        compose.onNode(hasText("Terlewat") and hasClickAction()).performClick()
-        compose.onNodeWithText("1 Catatan").assertIsDisplayed()
-        compose.onNodeWithTag("history-list").performScrollToKey("record-uts-demo-c")
-        compose.onNodeWithText("Loratadine").assertIsDisplayed()
-        compose.onAllNodesWithText("Paracetamol").assertCountEquals(0)
+        // The status chip, not the "Terlewat" label inside a record card.
+        compose.onNodeWithTag("status-filter-MISSED").performClick()
+        assertEquals(StatusFilter.MISSED, filter.status)
+        compose.onNodeWithTag("history-search").performTextInput("simulasi")
+        assertEquals("simulasi", filter.query)
+        compose.onNodeWithContentDescription("Hapus teks pencarian").performClick()
+        assertEquals(HistoryFilter(status = StatusFilter.MISSED), filter)
+    }
+
+    @Test fun historyTellsEmptyDatabaseApartFromNoMatches() {
+        var filter by mutableStateOf(HistoryFilter())
+        var databaseEmpty by mutableStateOf(true)
+        compose.setContent {
+            MediTrackTheme {
+                HistoryScreen(records = emptyList(), today = today, filter = filter, databaseEmpty = databaseEmpty, onFilterChange = { filter = it })
+            }
+        }
+        compose.onNodeWithTag("history-list").performScrollToKey("empty-records")
+        compose.onNodeWithText("Belum ada catatan").assertIsDisplayed()
+
+        databaseEmpty = false
+        filter = HistoryFilter(query = "tidak ada")
+        compose.onNodeWithTag("history-list").performScrollToKey("empty-records")
+        compose.onNodeWithText("Tidak ada catatan yang cocok").assertIsDisplayed()
+        compose.onNodeWithText("Hapus semua filter").performClick()
+        assertEquals(HistoryFilter(), filter)
     }
 }

@@ -16,6 +16,8 @@ Diambil pada TECNO CM7 (Android 16) dengan data simulasi, melalui `adb` dengan b
 | `06b-delete-undo.png` | Pesan "Catatan Loratadine dihapus." dengan tombol Urungkan |
 | `07-reminders.png` | Halaman Pengingat setelah menyimpan pengingat |
 
+**Penting:** semua screenshot di atas menunjukkan desain sebelum pembaruan tampilan bertema medis (12 November 2026, siang): banner gradasi teal, cincin kepatuhan, kartu pengingat berikutnya, linimasa, dan kartu catatan baru. Ambil ulang sebelum pengumpulan agar sesuai versi akhir.
+
 Catatan: screenshot 05, 05b, 06, 06b, dan 07 diambil sebelum perbaikan warna tema. Chip filter terpilih, latar dialog, dan tombol Urungkan di sana masih ungu bawaan Material, sedangkan versi sekarang memakai warna teal. Penghitung di `07-reminders.png` masih tertulis "1 Catatan"; versi sekarang menampilkan "1 Pengingat". Ambil ulang bila ingin tampilan persis versi akhir.
 
 Belum ada screenshot notifikasi pengingat. Pengujian notifikasi dihentikan sebelum notifikasi muncul agar tidak berbunyi di tempat umum; alarm presisi terverifikasi terjadwal pada sistem.

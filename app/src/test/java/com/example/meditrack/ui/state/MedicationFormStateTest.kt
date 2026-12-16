@@ -68,13 +68,13 @@ class MedicationFormStateTest {
 
     @Test
     fun editingKeepsTheRecordIdAndResetEndsEditing() {
-        val original = MedicationRecord("Paracetamol", "08:00 AM", "08:05 AM", "note", DoseStatus.TAKEN, "2026-11-11", "record-1")
+        val original = MedicationRecord("Obat Simulasi A", "08:00 AM", "08:05 AM", "note", DoseStatus.TAKEN, "2026-11-11", "record-1")
         val form = form(name = "", scheduledTime = null, actualTime = null)
         form.load(original)
         assertTrue(form.isEditing)
-        form.updateName("Paracetamol 500")
+        form.updateName("Obat Simulasi A (diubah)")
         val edited = form.submit(resetAfterSubmit = false)!!
-        assertEquals(original.copy(name = "Paracetamol 500"), edited)
+        assertEquals(original.copy(name = "Obat Simulasi A (diubah)"), edited)
         form.reset()
         assertFalse(form.isEditing)
         assertNull(form.editingId)
@@ -91,9 +91,9 @@ class MedicationFormStateTest {
     fun reminderPrefillStartsANewTakenRecordForToday() {
         val form = form()
         form.load(MedicationRecord("Old", "07:00 AM", null, "", DoseStatus.MISSED, "2026-11-01", "old"))
-        form.prefillFromReminder("Loratadine", "09:00 PM", "09:03 PM")
+        form.prefillFromReminder("Obat Simulasi C", "09:00 PM", "09:03 PM")
         assertFalse(form.isEditing)
-        assertEquals("Loratadine", form.name)
+        assertEquals("Obat Simulasi C", form.name)
         assertEquals("09:00 PM", form.scheduledTime)
         assertEquals("09:03 PM", form.actualTime)
         assertEquals(DoseStatus.TAKEN, form.status)

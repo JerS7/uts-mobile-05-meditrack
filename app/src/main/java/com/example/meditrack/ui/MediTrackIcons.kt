@@ -35,5 +35,12 @@ internal object MediTrackIcons {
     val Home = outline("Home", "M3 11 L12 3 L21 11 M5 9 L5 21 L19 21 L19 9 M10 21 L10 15 L14 15 L14 21")
     val Bell = outline("Bell", "M6 17 L6 11 A6 6 0 0 1 18 11 L18 17 L20 19 L4 19 Z M10 22 L14 22")
     val History = outline("History", "M8 6 L20 6 M8 12 L20 12 M8 18 L20 18 M4 6 L4.1 6 M4 12 L4.1 12 M4 18 L4.1 18")
-    val Shield =outline("Shield", "M12 2 L20 6 L19 15 Q18 19 12 22 Q6 19 5 15 L4 6 Z M8 12 L11 15 L16 9")
+    val Edit = outline("Edit", "M4 20 L8 19 L19 8 L16 5 L5 16 Z M14 7 L17 10")
+    val Search = outline("Search", "M17 11 A6 6 0 1 1 5 11 A6 6 0 1 1 17 11 M15.5 15.5 L20 20")
+    val Chevron = outline("Chevron", "M9 5 L16 12 L9 19")
+    val Back = outline("Back", "M15 5 L8 12 L15 19")
+    val Trash = outline("Trash", "M4 7 L20 7 M9 7 L9 4 L15 4 L15 7 M6 7 L7 20 L17 20 L18 7 M10 11 L10 16 M14 11 L14 16")
+    val Heart = outline("Heart", "M12 20 C5 15 3 12 3 8.5 A4.5 4.5 0 0 1 12 6.5 A4.5 4.5 0 0 1 21 8.5 C21 12 19 15 12 20 Z")
+    val Shield = outline("Shield", "M12 2 L20 6 L19 15 Q18 19 12 22 Q6 19 5 15 L4 6 Z M8 12 L11 15 L16 9")
+    val Logout = outline("Logout", "M14 4 L7 4 C5.9 4 5 4.9 5 6 L5 18 C5 19.1 5.9 20 7 20 L14 20 M10 12 L20 12 M16 8 L20 12 L16 16")
 }

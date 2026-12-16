@@ -7,10 +7,16 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.core.app.NotificationManagerCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
+import com.example.meditrack.auth.GoogleSignInHelper
+import com.example.meditrack.auth.UserSessionManager
 import com.example.meditrack.reminders.ReminderManager
 import com.example.meditrack.ui.DosePrefill
+import com.example.meditrack.ui.LoginScreen
 import com.example.meditrack.ui.MediTrackApp
 import com.example.meditrack.ui.theme.MediTrackTheme
 import kotlinx.coroutines.CancellationException
@@ -32,9 +38,24 @@ class MainActivity : ComponentActivity() {
         )
         // After rotation the form already holds the prefilled values; do not overwrite edits.
         if (savedInstanceState == null) handleIntent(intent)
+        val session = UserSessionManager.get(this)
         setContent {
+            val signedInUser by session.user.collectAsStateWithLifecycle()
             MediTrackTheme {
-                MediTrackApp(prefill = prefill.value, onPrefillHandled = { prefill.value = null })
+                val currentUser = signedInUser
+                if (currentUser == null) {
+                    LoginScreen(onSignedIn = { email, name -> session.signIn(email, name) })
+                } else {
+                    MediTrackApp(
+                        prefill = prefill.value,
+                        onPrefillHandled = { prefill.value = null },
+                        user = currentUser,
+                        onSignOut = {
+                            lifecycleScope.launch { GoogleSignInHelper.clearCredentialState(this@MainActivity) }
+                            session.signOut()
+                        },
+                    )
+                }
             }
         }
     }
@@ -57,6 +78,9 @@ class MainActivity : ComponentActivity() {
 
     private fun handleIntent(intent: Intent?) {
         if (intent?.action != ACTION_LOG_DOSE) return
+        intent.getStringExtra(ReminderManager.EXTRA_REMINDER_ID)?.let { reminderId ->
+            NotificationManagerCompat.from(this).cancel(reminderId, 0)
+        }
         val medicine = intent.getStringExtra(EXTRA_MEDICINE) ?: return
         val time = intent.getStringExtra(EXTRA_SCHEDULED_TIME) ?: return
         prefill.value = DosePrefill(medicine, time)

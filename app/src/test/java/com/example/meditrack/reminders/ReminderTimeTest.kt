@@ -36,4 +36,26 @@ class ReminderTimeTest {
 
     @Test(expected = IllegalArgumentException::class)
     fun invalidTimeIsRejected() { nextReminderTime(24, 0) }
+
+    @Test fun weeklyReminderJumpsToNextSelectedDaySuchAsTwiceAWeek() {
+        val zone = TimeZone.getTimeZone("Asia/Jakarta")
+        val monThu = WeekdayBit.MON.bit or WeekdayBit.THU.bit
+        // 2026-10-26 is Monday, 2026-10-29 is Thursday, 2026-11-02 is next Monday.
+        val mondayBeforeTime = time(zone, 26, 7, 30)
+        assertEquals(time(zone, 26, 8, 0), nextReminderTime(8, 0, mondayBeforeTime, zone, ReminderRepeat.WEEKLY, monThu))
+
+        // Once Monday 08:00 fires, next occurrence must be Thursday 08:00 (not Tuesday!).
+        val mondayAtTime = time(zone, 26, 8, 0)
+        assertEquals(time(zone, 29, 8, 0), nextReminderTime(8, 0, mondayAtTime, zone, ReminderRepeat.WEEKLY, monThu))
+
+        // After Thursday 08:00, next occurrence jumps 4 days to Monday Nov 2 at 08:00.
+        val thursdayAfterTime = time(zone, 29, 8, 15)
+        assertEquals(time(zone, 2, 8, 0, Calendar.NOVEMBER), nextReminderTime(8, 0, thursdayAfterTime, zone, ReminderRepeat.WEEKLY, monThu))
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun weeklyReminderWithoutAnyDayIsRejected() {
+        val zone = TimeZone.getTimeZone("Asia/Jakarta")
+        nextReminderTime(8, 0, time(zone, 26, 7, 0), zone, ReminderRepeat.WEEKLY, 0)
+    }
 }

@@ -12,7 +12,7 @@ Pengguna dapat lupa apakah obat sudah diminum. MediTrack membantu pengguna dan p
 
 Aplikasi memiliki empat halaman pada navigasi bawah. Tombol Kembali dari halaman lain kembali ke Beranda.
 
-- **Beranda**: ringkasan **hari ini** (Terdaftar, Diminum, Terlewat, Kepatuhan %), progres, dan daftar catatan hari ini. Saat belum ada catatan sama sekali, tampil empty state "Belum ada catatan" dengan tombol **Catat obat** dan **Isi data contoh**.
+- **Beranda**: sapaan sesuai waktu, kartu ringkasan **hari ini** dengan cincin kepatuhan (Terdaftar, Diminum, Terlewat, Kepatuhan %), kartu **pengingat berikutnya** dengan hitungan mundur, tombol cepat, dan linimasa catatan hari ini yang diurutkan menurut waktu jadwal. Saat belum ada catatan sama sekali, tampil empty state "Belum ada catatan" dengan tombol **Catat obat** dan **Isi data contoh**.
 - **Catat**: form berisi nama obat/suplemen (dengan saran dari katalog), **Tanggal**, Waktu Jadwal, Waktu Aktual, status Diminum/Terlewat, catatan, **Tambah Catatan**, dan **Reset**. Form yang sama dipakai untuk mengubah catatan (**Simpan Perubahan** / **Batal**). Draf form tetap ada saat berpindah halaman.
 - **Pengingat**: pengingat harian dengan nama dan waktunya sendiri, terpisah dari form catatan. Pengingat dapat diubah, dinonaktifkan, atau dihapus.
 - **Riwayat**: semua catatan dikelompokkan per tanggal (Hari ini, Kemarin, lalu tanggal), dari yang terbaru. Filter status (Semua/Diminum/Terlewat) dan tanggal, ringkasan hasil filter, tombol **Ubah** dan **Hapus** (dengan konfirmasi dan **Urungkan**).

@@ -11,27 +11,37 @@ import kotlinx.coroutines.*
 class ReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val id = intent.getStringExtra(ReminderManager.EXTRA_REMINDER_ID) ?: return
+        val isSnooze = intent.getBooleanExtra(ReminderManager.EXTRA_IS_SNOOZE, false)
         val result = goAsync()
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
-            try { ReminderManager.get(context).deliver(id) }
+            try { ReminderManager.get(context).deliver(id, isSnooze = isSnooze) }
             catch (error: Exception) { Log.e("MediTrack", "Unable to deliver reminder", error) }
             finally { result.finish() }
         }
     }
 }
 
-/** Handles the "Sudah diminum" and "Terlewat" buttons on a reminder notification. */
+/** Handles "Sudah diminum", "Tunda 5 mnt", and "Terlewat" buttons on the alarm notification. */
 class ReminderActionReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val id = intent.getStringExtra(ReminderManager.EXTRA_REMINDER_ID) ?: return
-        val status = intent.getStringExtra(ReminderManager.EXTRA_STATUS)
-            ?.let { runCatching { DoseStatus.valueOf(it) }.getOrNull() } ?: return
+        val isSnooze = intent.getBooleanExtra(ReminderManager.EXTRA_SNOOZE, false)
         val firedAt = intent.getLongExtra(ReminderManager.EXTRA_FIRED_AT, System.currentTimeMillis())
+        val status = if (isSnooze) null else intent.getStringExtra(ReminderManager.EXTRA_STATUS)
+            ?.let { runCatching { DoseStatus.valueOf(it) }.getOrNull() } ?: return
         val result = goAsync()
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
-            try { ReminderManager.get(context).logFromNotification(id, status, firedAt) }
-            catch (error: Exception) { Log.e("MediTrack", "Unable to log dose from reminder", error) }
-            finally { result.finish() }
+            try {
+                if (isSnooze) {
+                    ReminderManager.get(context).snooze(id)
+                } else if (status != null) {
+                    ReminderManager.get(context).logFromNotification(id, status, firedAt)
+                }
+            } catch (error: Exception) {
+                Log.e("MediTrack", "Unable to handle alarm action", error)
+            } finally {
+                result.finish()
+            }
         }
     }
 }
