@@ -1,6 +1,8 @@
 # Screenshot
 
-## Versi 12 November 2026
+> **Catatan Versi UAS (`v2.0.0-uas`, 16 Desember 2026):** Aplikasi telah diperbarui ke desain **Warm Wellness** (hijau sage, krem hangat, *floating bottom dock*) dengan tambahan layar **Login**, layar **Detail**, pencarian Riwayat, evaluasi ketepatan jadwal ±10 menit, dan pengingat fleksibel. Ambil minimal 5 tangkapan layar terbaru dari HP (Login, Beranda, Catat, Pengingat, Riwayat, Detail) untuk menggantikan arsip di bawah sebelum pengumpulan final.
+
+## Versi 12 November 2026 (Arsip sebelum redesign Warm Wellness)
 
 Diambil pada TECNO CM7 (Android 16) dengan data simulasi, melalui `adb` dengan bantuan agen.
 
